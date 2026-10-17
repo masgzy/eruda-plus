@@ -68,6 +68,9 @@ export default class DevTools extends Emitter {
   show() {
     this._isShow = true
 
+    // Cancel a pending delayed hide (hide() defers its DOM hide by
+    // 300ms); otherwise hide-then-show within 300ms swallows the panel.
+    clearTimeout(this._hideTimer)
     this._$el.show()
     this._tab.updateSlider()
 
@@ -89,7 +92,11 @@ export default class DevTools extends Emitter {
     this.emit('hide')
 
     this._$el.css({ opacity: 0 })
-    setTimeout(() => this._$el.hide(), 300)
+    clearTimeout(this._hideTimer)
+    this._hideTimer = setTimeout(() => {
+      // Still hidden? A show() in between would have cleared the timer.
+      if (!this._isShow) this._$el.hide()
+    }, 300)
 
     return this
   }

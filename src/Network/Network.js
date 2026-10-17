@@ -280,11 +280,11 @@ export default class Network extends Tool {
       // Six columns are too cramped on phones (headers truncate); drop
       // Size and give the weight to Name / Waterfall.
       return [
-        { id: 'name', title: t('Name'), sortable: true, weight: 34 },
-        { id: 'method', title: t('Method'), sortable: true, weight: 13 },
-        { id: 'status', title: t('Status'), sortable: true, weight: 12 },
-        { id: 'time', title: t('Time'), sortable: true, weight: 13 },
-        { id: 'waterfall', title: t('Waterfall'), sortable: false, weight: 28 },
+        { id: 'name', title: t('Name'), sortable: true, weight: 32 },
+        { id: 'method', title: t('Method'), sortable: true, weight: 14 },
+        { id: 'status', title: t('Status'), sortable: true, weight: 13 },
+        { id: 'time', title: t('Time'), sortable: true, weight: 12 },
+        { id: 'waterfall', title: t('Waterfall'), sortable: false, weight: 29 },
       ]
     }
     return [
