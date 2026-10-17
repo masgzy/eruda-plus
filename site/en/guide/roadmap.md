@@ -2,7 +2,7 @@
 
 The goal of eruda-plus is to be "plus in every direction": not just the network panel, but DevTools-grade experience for every panel. This page tracks the plan publicly. Order roughly reflects priority, but community feedback reshuffles it constantly — if you care about an item, say so on [Issues](https://github.com/masgzy/eruda-plus/issues) or grab it yourself.
 
-## ✅ Done (v0.1.0 – v0.2.0)
+## ✅ Done (v0.1.0 – v0.3.1)
 
 - **DevTools-aligned UI**: light/dark themes with the official Chrome palettes; tables, scrollbars, modals and indicators matched pixel by pixel.
 - **Bilingual UI**: ~230 strings covering every panel, following the system language with instant manual switching.

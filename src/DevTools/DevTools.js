@@ -343,12 +343,14 @@ export default class DevTools extends Emitter {
     })
   }
   _initNotification() {
+    // Chrome DevTools surfaces transient feedback as a small dark toast
+    // anchored to the bottom-left corner of the window.
     this._notification = new LunaNotification(
       this._$el.find(c('.notification')).get(0),
       {
         position: {
-          x: 'center',
-          y: 'top',
+          x: 'left',
+          y: 'bottom',
         },
       }
     )

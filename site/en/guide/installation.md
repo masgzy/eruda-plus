@@ -7,11 +7,11 @@ eruda-plus offers several integration paths to match different project shapes. A
 The recommended zero-cost path. jsDelivr serves the file from the edge node closest to your users:
 
 ```html
-<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js"></script>
+<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js"></script>
 <script>eruda.init()</script>
 ```
 
-- Pin the version (`@0.2.0`) for stability, or use `@latest` to always track the newest release.
+- Pin the version (`@0.3.1`) for stability, or use `@latest` to always track the newest release.
 - `eruda.js` bundles every tool into a single file; no extra plugins needed.
 - If you only need the network enhancements (smaller footprint), load `eruda-network-plus.js` alongside stock eruda.
 
@@ -38,7 +38,7 @@ Package essentials:
 | Field | Value |
 | --- | --- |
 | Package | `eruda-plus` |
-| Current version | 0.2.0 |
+| Current version | 0.3.1 |
 | Entry | `dist/eruda.js` |
 | License | MIT |
 
@@ -48,7 +48,7 @@ For pages without a bundler, consume the module build through esm.sh or a simila
 
 ```html
 <script type="module">
-  import eruda from 'https://esm.sh/eruda-plus@0.2.0'
+  import eruda from 'https://esm.sh/eruda-plus@0.3.1'
   eruda.init()
 </script>
 ```
@@ -60,7 +60,7 @@ For pages you cannot edit, inject dynamically from the desktop console or a WebV
 ```js
 ;(function () {
   const s = document.createElement('script')
-  s.src = 'https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js'
+  s.src = 'https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js'
   s.onload = () => eruda.init()
   document.head.appendChild(s)
 })()

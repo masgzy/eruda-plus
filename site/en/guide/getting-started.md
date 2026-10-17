@@ -7,7 +7,7 @@ This page gets you from zero to a full debugging session in about three minutes.
 The simplest path is the jsDelivr CDN. Drop these two lines before `</body>` on any page you want to debug:
 
 ```html
-<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js"></script>
+<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js"></script>
 <script>eruda.init()</script>
 ```
 

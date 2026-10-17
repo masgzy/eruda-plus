@@ -651,19 +651,24 @@ export default class Console extends Tool {
   _highlightSourceLine(line) {
     if (!line) return
     setTimeout(() => {
-      const rows = $('.luna-text-viewer-table-row')
-      const target = rows
-        .filter(function () {
-          return (
-            $(this).find('.luna-text-viewer-line-number').text() ===
-            String(line)
-          )
-        })
-        .get(0)
-      if (!target) return
-      rows.rmClass(c('line-highlight'))
-      $(target).addClass(c('line-highlight'))
-      target.scrollIntoView({ block: 'center' })
+      // eruda renders inside a shadow root, so document-level selectors
+      // never see these rows — query from our own element's root instead.
+      // Also avoid licia's $ here: it does not implement .filter().
+      const root = this._$el && this._$el.get(0) ? this._$el.get(0).getRootNode() : document
+      const rows = root.querySelectorAll('.luna-text-viewer-table-row')
+      if (!rows.length) return
+      const target = String(line)
+      let hit = null
+      each(rows, (row) => {
+        if (hit) return
+        const numEl = row.querySelector('.luna-text-viewer-line-number')
+        // Line numbers may be padded (" 12"), hence the trim.
+        if (numEl && numEl.textContent.trim() === target) hit = row
+      })
+      if (!hit) return
+      each(rows, (row) => row.classList.remove(c('line-highlight')))
+      hit.classList.add(c('line-highlight'))
+      hit.scrollIntoView({ block: 'center' })
     }, 80)
   }
   // --- Log XMLHttpRequests (DevTools setting) -------------------------

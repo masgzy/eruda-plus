@@ -7,7 +7,7 @@
 最简单的方式是通过 jsDelivr CDN 引入。在生产环境的任意 HTML 页面 `</body>` 前插入以下两行代码即可：
 
 ```html
-<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js"></script>
+<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js"></script>
 <script>eruda.init()</script>
 ```
 

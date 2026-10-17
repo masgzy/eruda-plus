@@ -215,7 +215,7 @@ export default class Sources extends Tool {
       text: code,
       escape: false,
       wrapLongLines: true,
-      showLineNumbers: data.val.length < MAX_LINE_NUM_LEN && this._showLineNum,
+      showLineNumbers: data.val.split('\n').length <= MAX_LINE_NUMS && this._showLineNum,
     })
   }
   _renderObj() {
@@ -258,7 +258,9 @@ export default class Sources extends Tool {
     new LunaTextViewer(container, {
       text: val,
       wrapLongLines: true,
-      showLineNumbers: val.length < MAX_LINE_NUM_LEN && this._showLineNum,
+      // Threshold by line count, not characters: minified bundles are two
+      // very long lines but still need line numbers for stack highlighting.
+      showLineNumbers: val.split('\n').length <= MAX_LINE_NUMS && this._showLineNum,
     })
   }
   _renderIframe() {
@@ -274,5 +276,5 @@ export default class Sources extends Tool {
 }
 
 const MAX_BEAUTIFY_LEN = 30000
-const MAX_LINE_NUM_LEN = 80000
+const MAX_LINE_NUMS = 3000
 const MAX_RAW_LEN = 100000

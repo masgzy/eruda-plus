@@ -14,7 +14,7 @@ hero:
       link: /en/guide/getting-started
     - theme: alt
       text: Live Demo
-      link: #live-demo
+      link: "#live-demo"
     - theme: alt
       text: GitHub
       link: https://github.com/masgzy/eruda-plus
@@ -51,7 +51,7 @@ features:
 
 ## Live Demo <a id="live-demo"></a>
 
-This section is the real eruda-plus — not a screenshot, not an iframe. Once the page loads, an eruda floating ball appears at the bottom-right corner; tap it to open the full console, elements and network panels. Unfold the "测试" (Test) dropdown below to simulate logs, errors, slow networks and mocks, then inspect the results inside the panels.
+This section is the real eruda-plus — not a screenshot, not an iframe. Once the page loads, an eruda floating ball appears at the bottom-right corner; tap it to open the full console, elements and network panels. Unfold the full-width test bar below to simulate logs, errors, slow networks and mocks, then inspect the results inside the panels.
 
 <LiveDemo />
 
@@ -64,7 +64,7 @@ eruda-plus is designed for touch-first mobile screens but works fine on desktop 
 One script tag gives any mobile page a full console:
 
 ```html
-<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js"></script>
+<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js"></script>
 <script>eruda.init()</script>
 ```
 

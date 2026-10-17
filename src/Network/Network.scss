@@ -64,10 +64,6 @@ $status-mock: #1a73e8;
       flex: none;
       outline: none;
     }
-    .copy-fetch {
-      font-family: Menlo, Consolas, Monaco, monospace;
-      font-weight: bold;
-    }
 
     // Custom mask icons (SVG data URI), colored via currentColor.
     .icon-har,
@@ -117,10 +113,14 @@ $status-mock: #1a73e8;
       gap: 4px;
       overflow-x: auto;
       flex: 1;
+      min-width: 0;
       scrollbar-width: none;
       &::-webkit-scrollbar {
         display: none;
       }
+      // Fade the right edge so users can tell there are more chips.
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
     }
     .chip {
       padding: 2px 9px;
@@ -291,9 +291,11 @@ $status-mock: #1a73e8;
   }
 
   // DevTools-style empty state ("Currently recording network activity").
+  // Sits below the data-grid header (136px chrome + 28px header) so it
+  // never covers the column titles.
   .np-empty {
-    @include absolute(100%, 120px);
-    top: 120px;
+    @include absolute();
+    top: 164px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1037,6 +1039,49 @@ $status-mock: #1a73e8;
       left: initial;
       right: 0;
       border-left: 1px solid var(--border);
+    }
+  }
+}
+
+// Phone density: keep the whole toolbar (5 icons + throttle + lang pill)
+// visible without horizontal scrolling at 390px and below.
+@media screen and (max-width: 480px) {
+  #network {
+    .network {
+      .control {
+        padding: 0 6px;
+        [class^='eruda-icon-'],
+        [class*=' icon-'] {
+          width: 24px;
+          height: 24px;
+          margin-right: 1px;
+        }
+        .throttle {
+          max-width: 92px;
+          margin-right: 5px;
+        }
+        .lang-btn {
+          padding: 2px 8px;
+        }
+      }
+      .luna-data-grid {
+        th {
+          font-size: 11px;
+          padding: 0 6px;
+        }
+      }
+    }
+  }
+}
+
+@media screen and (max-width: 360px) {
+  #network {
+    .network {
+      .luna-data-grid {
+        th {
+          font-size: 10px;
+        }
+      }
     }
   }
 }

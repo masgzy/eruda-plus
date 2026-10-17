@@ -16,6 +16,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-10-17
+
+移动端实测六项修复：官网测试栏重设计（通栏横条 + 展开动画）、Network 工具栏瘦身、DevTools 式 snackbar、堆栈行高亮修复。
+
+### 中文
+
+#### 修复
+
+- **官网「在线体验」无反应**：hero 按钮 `link: #live-demo` 中的 `#` 被 YAML 解析为注释导致 `href` 为空；加引号修正，并新增页内锚点平滑滚动与测试栏 pulse 引导
+- **测试栏出戏**：由突兀的卡片式下拉菜单重设计为与页面背景融为一体的通栏横条——状态呼吸灯 + 标题 + 提示 + 加号/×形变图标；点击后以 CSS `grid-template-rows` 过渡展开，按钮按 控制台/异常/网络 分组并以 WAAPI 依次浮现（尊重 `prefers-reduced-motion`）；评估 anime.js v4 后决定零依赖手写
+- **XHR 200 测试无反应**：eruda.js 未加载完时按钮即可点击导致请求先于钩子注册；现在 eruda 就绪前禁用网络类按钮，且每次动作弹出页面级 toast 提示去哪里看结果
+- **Network 工具栏花括号语义错误**：行内 `{ }`（复制 fetch）与详情操作栏重复——连同 眼睛/复制 curl 一并从工具栏移除，点击行直接打开详情（恢复 eruda 经典交互）；390px 下 5 图标 + 节流下拉 + 语言胶囊全部可见
+- **「已复制」提示样式未对齐**：由 antd 卡片式顶部通知改为 DevTools 左下角 snackbar（#3c4043 深底白字、4px 圆角、上滑入场）
+- **堆栈行高亮三重失效**：licia `$` 无 `.filter()` 导致崩溃、`document` 选择器查不到 shadow root 内的行、行号字符串与数字严格比较失败——改为从工具根节点原生查询并按字符串比较；Sources 行号阈值由字符数 80000 改为行数 3000（压缩包 2 行也能高亮）
+- **EN/中文按钮溢出屏幕**：随工具栏瘦身一并解决；新增 <480px 图标 24px/边距收紧、<360px 表头 10px 的移动端密度规则
+- **Network 空态遮挡表头**：`.np-empty` 从 120px 上移到表头下方（164px），不再压住列标题；chips 溢出右缘增加渐隐提示
+- **视口切换表头错位**：`setOption('columns')` 后手动 `renderHeader()`，紧凑/宽屏切换不再表头与列错位
+
+### English
+
+#### Fixed
+
+- **Hero "Live Demo" button did nothing**: the `#` in `link: #live-demo` started a YAML comment, leaving `href` empty; quoted the value and added smooth in-page scrolling plus a test-bar pulse
+- **Test entry felt out of place**: redesigned from a card-like dropdown into a full-width horizontal bar that blends into the page — status breathing light + title + hint + plus/x morph icon; expands via a CSS `grid-template-rows` transition with a WAAPI button stagger (respects `prefers-reduced-motion`); evaluated anime.js v4 and chose a zero-dependency implementation
+- **XHR 200 test did nothing**: buttons were clickable before eruda.js finished loading, so the request fired before hooks were registered; network actions are disabled until ready, and every action now raises a page-level toast telling where to look
+- **Network toolbar `{}` semantics**: the inline copy-fetch button duplicated the Detail actions — removed `{}`/eye/copy-curl from the toolbar; selecting a row opens the detail directly (eruda classic interaction); at 390px the 5 icons + throttle select + lang pill all fit
+- **"Copied" toast style**: replaced the antd-like top card with a DevTools bottom-left snackbar (#3c4043 background, white text, 4px radius, slide-up)
+- **Stack line highlight broken three ways**: licia `$` lacks `.filter()` (crash), `document`-level selector misses rows inside the shadow root, and string/number strict comparison failed — now queries natively from the tool root and compares as strings; Sources line-number threshold changed from 80,000 characters to 3,000 lines (minified bundles get line numbers too)
+- **EN/lang button off-screen**: solved with the slimmed toolbar; added <480px (24px icons, tighter margins) and <360px (10px headers) density rules
+- **Empty state covered the table header**: `.np-empty` moved from 120px to below the header (164px); chips overflow now shows a right-edge fade hint
+- **Header/row misalignment on viewport switch**: `renderHeader()` is called after `setOption('columns')` so compact/wide switches stay aligned
+
+
 ## [0.3.0] - 2026-09-13
 
 DevTools 式报错呈现、DevTools 设置项补齐、Network 编程 API，以及官网全面 VitePress 化（EasyTier 同款设计语言）。

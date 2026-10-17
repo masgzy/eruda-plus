@@ -14,7 +14,7 @@ hero:
       link: /guide/getting-started
     - theme: alt
       text: 在线体验
-      link: #live-demo
+      link: "#live-demo"
     - theme: alt
       text: GitHub
       link: https://github.com/masgzy/eruda-plus
@@ -51,7 +51,7 @@ features:
 
 ## 在线体验 <a id="live-demo"></a>
 
-这一节就是真实的 eruda-plus——不是截图、不是 iframe。页面加载后右下角会出现 eruda 悬浮球，点开即可使用完整的控制台、元素、网络等面板；展开下方「测试」下拉栏可以模拟日志、报错、弱网、Mock 等真实场景，然后回到面板里观察结果。
+这一节就是真实的 eruda-plus——不是截图、不是 iframe。页面加载后右下角会出现 eruda 悬浮球，点开即可使用完整的控制台、元素、网络等面板；展开下方通栏的「功能测试」测试栏可以模拟日志、报错、弱网、Mock 等真实场景，然后回到面板里观察结果。
 
 <LiveDemo />
 
@@ -64,7 +64,7 @@ eruda-plus 专为移动端触控设计，但在桌面浏览器中同样可用。
 一行脚本，为任意移动页面装上调试台：
 
 ```html
-<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js"></script>
+<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js"></script>
 <script>eruda.init()</script>
 ```
 

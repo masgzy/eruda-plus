@@ -2,7 +2,6 @@ import Tool from '../DevTools/Tool'
 import $ from 'licia/$'
 import ms from 'licia/ms'
 import each from 'licia/each'
-import map from 'licia/map'
 import Detail from './Detail'
 import throttle from 'licia/throttle'
 import { getFileName, classPrefix as c, savePreservedLogs, loadPreservedLogs } from '../lib/util'
@@ -13,11 +12,8 @@ import emitter from '../lib/emitter'
 import LunaDataGrid from 'luna-data-grid'
 import ResizeSensor from 'licia/ResizeSensor'
 import MediaQuery from 'licia/MediaQuery'
-import copy from 'licia/copy'
 import extend from 'licia/extend'
 import {
-  curlStr,
-  fetchStr,
   getType,
   buildHar,
   harToRecords,
@@ -281,13 +277,14 @@ export default class Network extends Tool {
     // Narrow screens drop the secondary columns (Type / Initiator) so
     // Name / Method / Status stay readable — the main mobile pain point.
     if (this._compactMode) {
+      // Six columns are too cramped on phones (headers truncate); drop
+      // Size and give the weight to Name / Waterfall.
       return [
         { id: 'name', title: t('Name'), sortable: true, weight: 34 },
-        { id: 'method', title: t('Method'), sortable: true, weight: 12 },
-        { id: 'status', title: t('Status'), sortable: true, weight: 10 },
-        { id: 'size', title: t('Size'), sortable: true, weight: 11 },
-        { id: 'time', title: t('Time'), sortable: true, weight: 11 },
-        { id: 'waterfall', title: t('Waterfall'), sortable: false, weight: 22 },
+        { id: 'method', title: t('Method'), sortable: true, weight: 13 },
+        { id: 'status', title: t('Status'), sortable: true, weight: 12 },
+        { id: 'time', title: t('Time'), sortable: true, weight: 13 },
+        { id: 'waterfall', title: t('Waterfall'), sortable: false, weight: 28 },
       ]
     }
     return [
@@ -1034,67 +1031,10 @@ export default class Network extends Tool {
     this._updateStats()
     this._drawOverview()
   }
-  _copyCurl = () => {
-    const request = this._selectedRequest
-
-    copy(
-      curlStr({
-        requestMethod: request.method,
-        url() {
-          return request.url
-        },
-        requestFormData() {
-          return request.data
-        },
-        requestHeaders() {
-          const reqHeaders = request.reqHeaders || {}
-          if (typeof reqHeaders.forEach === 'function') {
-            const ret = []
-            reqHeaders.forEach((value, name) => ret.push({ name, value }))
-            ret.push({ name: 'User-Agent', value: navigator.userAgent })
-            ret.push({ name: 'Referer', value: location.href })
-            return ret
-          }
-          extend(reqHeaders, {
-            'User-Agent': navigator.userAgent,
-            Referer: location.href,
-          })
-
-          return map(reqHeaders, (value, name) => {
-            return {
-              name,
-              value,
-            }
-          })
-        },
-      })
-    )
-
-    this._container.notify(t('copied'), { icon: 'success' })
-  }
-  _copyFetch = () => {
-    const request = this._selectedRequest
-
-    copy(fetchStr(request))
-
-    this._container.notify(t('copied'), { icon: 'success' })
-  }
   _updateButtons() {
-    const $control = this._$control
-    const $showDetail = $control.find(c('.show-detail'))
-    const $copyCurl = $control.find(c('.copy-curl'))
-    const $copyFetch = $control.find(c('.copy-fetch'))
-    const iconDisabled = c('icon-disabled')
-
-    $showDetail.addClass(iconDisabled)
-    $copyCurl.addClass(iconDisabled)
-    $copyFetch.addClass(iconDisabled)
-
-    if (this._selectedRequest) {
-      $showDetail.rmClass(iconDisabled)
-      $copyCurl.rmClass(iconDisabled)
-      $copyFetch.rmClass(iconDisabled)
-    }
+    // Toolbar copy buttons were removed (they duplicated the Detail
+    // actions); row selection now opens the detail directly, so there is
+    // nothing left to enable/disable here. Kept as a no-op hook.
   }
   _toggleRecording = () => {
     this._$control.find(c('.record')).toggleClass(c('recording'))
@@ -1443,9 +1383,6 @@ export default class Network extends Tool {
     this._$control.find(c('.har-export')).attr('title', t('exportHar'))
     this._$control.find(c('.har-import')).attr('title', t('importHar'))
     this._$control.find(c('.rules')).attr('title', t('rules'))
-    this._$control.find(c('.copy-fetch')).attr('title', t('copyFetch'))
-    this._$control.find(c('.show-detail')).attr('title', t('headers'))
-    this._$control.find(c('.copy-curl')).attr('title', t('copyCurl'))
     this._$langBtn.text(t('lang'))
     this._$search.attr('placeholder', t('searchPh'))
     // Throttle select option labels.
@@ -1474,9 +1411,6 @@ export default class Network extends Tool {
 
     $control
       .on('click', c('.clear-request'), () => this.clear())
-      .on('click', c('.show-detail'), this._showDetail)
-      .on('click', c('.copy-curl'), this._copyCurl)
-      .on('click', c('.copy-fetch'), this._copyFetch)
       .on('click', c('.record'), this._toggleRecording)
       .on('click', c('.har-export'), this._exportHar)
       .on('click', c('.har-import'), () => this._$file.click())
@@ -1590,15 +1524,14 @@ export default class Network extends Tool {
       const id = $(node.container).data('id')
       const request = self._requests[id]
       this._selectedRequest = request
-      this._updateButtons()
-      if (this._splitMode) {
-        this._showDetail()
-      }
+      // Open the detail directly on row selection (eruda classic
+      // interaction): the toolbar eye icon was removed with the
+      // duplicated copy buttons.
+      this._showDetail()
     })
 
     requestDataGrid.on('deselect', () => {
       this._selectedRequest = null
-      this._updateButtons()
       this._detail.hide()
     })
 
@@ -1622,6 +1555,9 @@ export default class Network extends Tool {
       if (compact === this._compactMode) return
       this._compactMode = compact
       this._requestDataGrid.setOption('columns', this._gridColumns())
+      // luna-data-grid does not re-render the header when the columns
+      // option changes, leaving header cells misaligned with rows.
+      if (this._requestDataGrid.renderHeader) this._requestDataGrid.renderHeader()
       // Re-render all rows so removed/added columns get their data back.
       this._applyGridFilter()
     }
@@ -1702,9 +1638,6 @@ export default class Network extends Tool {
           <span class="icon-har har-export" title="${t('exportHar')}"></span>
           <span class="icon-import har-import" title="${t('importHar')}"></span>
           <span class="icon-rules rules" title="${t('rules')}"></span>
-          <span class="icon-eye icon-disabled show-detail"></span>
-          <span class="icon-copy icon-disabled copy-curl" title="${t('copyCurl')}"></span>
-          <span class="icon-fetch icon-disabled copy-fetch" title="${t('copyFetch')}">{ }</span>
           <span class="spacer"></span>
           <select class="throttle" title="${t('throttle')}">
             <option value="none">${t('throttleOff')}</option>

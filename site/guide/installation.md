@@ -7,11 +7,11 @@ eruda-plus 提供多种接入方式以适配不同的工程形态。所有方式
 最推荐、最零成本的接入方式。jsDelivr 会把请求自动分发到离用户最近的节点：
 
 ```html
-<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js"></script>
+<script src="//cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js"></script>
 <script>eruda.init()</script>
 ```
 
-- 指定版本号 `@0.2.0` 可以保证行为稳定；替换为 `@latest` 则始终使用最新版。
+- 指定版本号 `@0.3.1` 可以保证行为稳定；替换为 `@latest` 则始终使用最新版。
 - `eruda.js` 已经把全部工具打包为单文件，无需额外加载插件。
 - 若只需要网络面板增强（体积更小），可引入 `eruda-network-plus.js` 并配合原版 eruda 使用。
 
@@ -38,7 +38,7 @@ if (import.meta.env.DEV || /debug/.test(location.search)) {
 | 字段 | 值 |
 | --- | --- |
 | 包名 | `eruda-plus` |
-| 当前版本 | 0.2.0 |
+| 当前版本 | 0.3.1 |
 | 入口 | `dist/eruda.js` |
 | 许可 | MIT |
 
@@ -48,7 +48,7 @@ if (import.meta.env.DEV || /debug/.test(location.search)) {
 
 ```html
 <script type="module">
-  import eruda from 'https://esm.sh/eruda-plus@0.2.0'
+  import eruda from 'https://esm.sh/eruda-plus@0.3.1'
   eruda.init()
 </script>
 ```
@@ -60,7 +60,7 @@ if (import.meta.env.DEV || /debug/.test(location.search)) {
 ```js
 ;(function () {
   const s = document.createElement('script')
-  s.src = 'https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.2.0/dist/eruda.js'
+  s.src = 'https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.3.1/dist/eruda.js'
   s.onload = () => eruda.init()
   document.head.appendChild(s)
 })()

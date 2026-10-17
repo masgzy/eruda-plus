@@ -175,12 +175,28 @@
   }
 
   .luna-notification-item {
-    z-index: 500;
-    color: var(--foreground);
-    background: var(--background);
-    box-shadow: none;
-    padding: 5px 10px;
-    border: 1px solid var(--border);
+    // Chrome DevTools snackbar: dark pill, white text, bottom-left.
+    background: #3c4043;
+    color: #e8eaed;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    font-size: $font-size;
+    max-width: 300px;
+    line-height: 1.5;
+    animation: devtools-snackbar-in 0.18s ease-out;
+  }
+
+  @keyframes devtools-snackbar-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .luna-notification-upper {
@@ -527,8 +543,8 @@
   }
 
   .luna-notification-item {
-    border-radius: 2px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     font-size: $font-size;
   }
 
