@@ -279,6 +279,7 @@ export default class DevTools extends Emitter {
     this._tab.destroy()
     this._$el.remove()
     window.removeEventListener('resize', this._checkSafeArea)
+    theme.off('change', this._onThemeChange)
     emitter.off(emitter.SCALE, this._updateTabHeight)
   }
   _checkSafeArea = () => {
@@ -375,6 +376,11 @@ export default class DevTools extends Emitter {
     }
     this._updateTabTitles()
   }
+  _onThemeChange = () => {
+    if (this.config.get('theme') === 'System preference') {
+      this._setTheme('System preference')
+    }
+  }
   _updateTabTitles() {
     // Update titles in place — luna-tab's remove() refuses to delete
     // the last remaining item, so rebuilding the strip is unsafe.
@@ -449,11 +455,6 @@ export default class DevTools extends Emitter {
     emitter.on(emitter.SCALE, this._updateTabHeight)
     emitter.on(emitter.I18N, this._onI18n)
 
-    theme.on('change', () => {
-      const t = this.config.get('theme')
-      if (t === 'System preference') {
-        this._setTheme(t)
-      }
-    })
+    theme.on('change', this._onThemeChange)
   }
 }

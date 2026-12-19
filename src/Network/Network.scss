@@ -119,8 +119,16 @@ $status-mock: #1a73e8;
         display: none;
       }
       // Fade the right edge so users can tell there are more chips.
-      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
-      mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - 14px),
+        transparent
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - 14px),
+        transparent
+      );
     }
     .chip {
       padding: 2px 9px;
@@ -224,6 +232,75 @@ $status-mock: #1a73e8;
       text-overflow: ellipsis;
     }
   }
+  .control {
+    background: var(--darker-background);
+    [class^='eruda-icon-'],
+    [class*=' icon-'] {
+      color: var(--primary);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 120ms ease, background-color 120ms ease;
+      &:hover {
+        color: var(--foreground);
+        background: var(--highlight);
+      }
+      &:active {
+        color: var(--accent);
+      }
+    }
+    .icon-record.recording {
+      color: var(--console-error-foreground);
+      text-shadow: none;
+    }
+  }
+  .filter-bar {
+    gap: 8px;
+    .chip {
+      transition: color 120ms ease, background-color 120ms ease,
+        border-color 120ms ease;
+      &:hover {
+        color: var(--foreground);
+        border-color: var(--accent);
+      }
+      &.chip-on {
+        background: var(--highlight);
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+    }
+    .search {
+      width: 140px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--background);
+      padding: 5px 8px;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+      &:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--highlight);
+      }
+    }
+  }
+  .stats-bar {
+    .stat {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--highlight);
+      line-height: 18px;
+    }
+    .stat-failed:not(.stat-zero) {
+      background: rgba(229, 57, 53, 0.12);
+    }
+  }
+  .luna-data-grid {
+    .luna-data-grid-node {
+      transition: background-color 100ms ease;
+      td:first-child {
+        color: var(--foreground);
+      }
+    }
+  }
+
   .request-error {
     color: var(--console-error-foreground);
   }
@@ -1069,6 +1146,9 @@ $status-mock: #1a73e8;
           font-size: 11px;
           padding: 0 4px;
         }
+      }
+      .filter-bar .search {
+        width: 100px;
       }
     }
   }

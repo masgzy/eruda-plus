@@ -35,5 +35,64 @@ describe('network', function () {
         }, 500)
       })
     })
+
+    it('fetch accepts URL objects with mock rules', function (done) {
+      const network = eruda.get('network')
+      const url = new URL('/__eruda_fetch_url_test__', window.location.href)
+      network.mock({ pattern: url.href, body: '{"ok":true}' })
+
+      window
+        .fetch(url)
+        .then(function (response) {
+          expect(response.status).toBe(200)
+          return response.json()
+        })
+        .then(function (body) {
+          expect(body.ok).toBe(true)
+          network.unmock(url.href)
+          done()
+        })
+        .catch(function (err) {
+          network.unmock(url.href)
+          done.fail(err)
+        })
+    })
+
+    it('creates bodyless mock responses for 204', function (done) {
+      const network = eruda.get('network')
+      const url = new URL('/__eruda_fetch_204_test__', window.location.href)
+      network.mock({ pattern: url.href, status: 204, body: 'ignored' })
+
+      window
+        .fetch(url)
+        .then(function (response) {
+          expect(response.status).toBe(204)
+          expect(response.body).toBe(null)
+          network.unmock(url.href)
+          done()
+        })
+        .catch(function (err) {
+          network.unmock(url.href)
+          done.fail(err)
+        })
+    })
+
+    it('preserves optional xhr open arguments', function (done) {
+      const network = eruda.get('network')
+      const url = new URL('/__eruda_xhr_open_test__', window.location.href)
+      network.mock({ pattern: url.href, status: 201, body: 'ok' })
+      const xhr = new XMLHttpRequest()
+      xhr.onload = function () {
+        expect(xhr.status).toBe(201)
+        network.unmock(url.href)
+        done()
+      }
+      xhr.onerror = function () {
+        network.unmock(url.href)
+        done.fail(new Error('mocked XHR failed'))
+      }
+      xhr.open('GET', url.href, true, '', '')
+      xhr.send()
+    })
   })
 })

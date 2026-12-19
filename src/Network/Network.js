@@ -4,7 +4,12 @@ import ms from 'licia/ms'
 import each from 'licia/each'
 import Detail from './Detail'
 import throttle from 'licia/throttle'
-import { getFileName, classPrefix as c, savePreservedLogs, loadPreservedLogs } from '../lib/util'
+import {
+  getFileName,
+  classPrefix as c,
+  savePreservedLogs,
+  loadPreservedLogs,
+} from '../lib/util'
 import evalCss from '../lib/evalCss'
 import Settings from '../Settings/Settings'
 import chobitsu from '../lib/chobitsu'
@@ -92,6 +97,21 @@ function methodCell(request) {
   return span
 }
 
+function normalizeMockStatus(status) {
+  const value = Number(status)
+  if (!Number.isInteger(value) || value < 200 || value > 599) return 200
+  return value
+}
+
+function createMockResponse(status, body, headers) {
+  const responseBody = [204, 205, 304].indexOf(status) >= 0 ? null : body
+  return new Response(responseBody, { status, headers })
+}
+
+function mockResponseBody(status, body) {
+  return [204, 205, 304].indexOf(status) >= 0 ? '' : body
+}
+
 export default class Network extends Tool {
   constructor() {
     super()
@@ -116,6 +136,8 @@ export default class Network extends Tool {
     this._mockRules = []
     this._panelTab = 'blocked'
     this._interceptorInstalled = false
+    this._interceptorState = null
+    this._overviewTimer = null
     this._blockedId = 0
 
     // Preserve Log (restore requests after page reload)
@@ -163,6 +185,10 @@ export default class Network extends Tool {
   }
   clear() {
     this._requests = {}
+    if (this._overviewTimer) {
+      clearInterval(this._overviewTimer)
+      this._overviewTimer = null
+    }
     this._requestDataGrid.clear()
     this._updateStats()
     this._drawOverview()
@@ -217,9 +243,14 @@ export default class Network extends Tool {
   mock(rule) {
     if (!rule || typeof rule !== 'object') return this
     const response = rule.response || {}
-    const body = rule.body != null ? rule.body : response.body != null ? response.body : ''
+    const body =
+      rule.body != null ? rule.body : response.body != null ? response.body : ''
     const status = Number(
-      rule.status != null ? rule.status : response.status != null ? response.status : 200
+      rule.status != null
+        ? rule.status
+        : response.status != null
+        ? response.status
+        : 200
     )
     const contentType = String(
       rule.contentType || response.contentType || 'application/json'
@@ -227,7 +258,7 @@ export default class Network extends Tool {
     this._mockRules.push({
       enabled: rule.enabled !== false,
       pattern: String(rule.pattern || rule.url || ''),
-      status: Number.isNaN(status) ? 200 : status,
+      status: normalizeMockStatus(status),
       contentType,
       body: String(body),
     })
@@ -238,7 +269,9 @@ export default class Network extends Tool {
   // Remove mock rules: by pattern, or all when omitted.
   unmock(pattern) {
     if (typeof pattern === 'string' && pattern) {
-      this._mockRules = this._mockRules.filter((rule) => rule.pattern !== pattern)
+      this._mockRules = this._mockRules.filter(
+        (rule) => rule.pattern !== pattern
+      )
     } else {
       this._mockRules = []
     }
@@ -343,6 +376,17 @@ export default class Network extends Tool {
     })
     return div
   }
+  _syncOverviewTimer() {
+    const hasPending = Object.keys(this._requests).some(
+      (id) => !this._requests[id].done
+    )
+    if (hasPending && !this._overviewTimer) {
+      this._overviewTimer = setInterval(() => this._drawOverview(), 120)
+    } else if (!hasPending && this._overviewTimer) {
+      clearInterval(this._overviewTimer)
+      this._overviewTimer = null
+    }
+  }
   _updateWaterfallBars() {
     const range = this._wfRange
     if (!range || !(range.span > 0)) return
@@ -350,7 +394,10 @@ export default class Network extends Tool {
       const el = request._wfEl
       if (!el) return
       const start = ((request.startTime - range.t0) / range.span) * 100
-      const width = Math.max(((request.time || 0) / range.span) * 100, 0.5)
+      const duration = request.done
+        ? request.time || 0
+        : Math.max(request.time || 0, Date.now() - request.startTime)
+      const width = Math.max((duration / range.span) * 100, 0.5)
       el.style.left = start + '%'
       el.style.width = width + '%'
     })
@@ -388,13 +435,16 @@ export default class Network extends Tool {
     try {
       const data = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')
       if (data.block) {
-        if (typeof data.block.enabled === 'boolean') this._blockEnabled = data.block.enabled
-        if (typeof data.block.patterns === 'string') this._blockPatternsText = data.block.patterns
+        if (typeof data.block.enabled === 'boolean')
+          this._blockEnabled = data.block.enabled
+        if (typeof data.block.patterns === 'string')
+          this._blockPatternsText = data.block.patterns
       }
       if (Array.isArray(data.rewrite)) this._rewriteRules = data.rewrite
       if (Array.isArray(data.mock)) this._mockRules = data.mock
       if (THROTTLE_PROFILES[data.throttle]) this._throttleKey = data.throttle
-      if (typeof data.preserveLog === 'boolean') this._preserveLog = data.preserveLog
+      if (typeof data.preserveLog === 'boolean')
+        this._preserveLog = data.preserveLog
     } catch {
       // Ignore corrupted storage.
     }
@@ -408,7 +458,10 @@ export default class Network extends Tool {
       localStorage.setItem(
         SETTINGS_KEY,
         JSON.stringify({
-          block: { enabled: this._blockEnabled, patterns: this._blockPatternsText },
+          block: {
+            enabled: this._blockEnabled,
+            patterns: this._blockPatternsText,
+          },
           rewrite: this._rewriteRules,
           mock: this._mockRules,
           throttle: this._throttleKey,
@@ -463,7 +516,8 @@ export default class Network extends Tool {
   }
   _restorePreservedNetwork() {
     const data = loadPreservedLogs('network')
-    if (!data || !Array.isArray(data.records) || data.records.length === 0) return
+    if (!data || !Array.isArray(data.records) || data.records.length === 0)
+      return
 
     each(data.records.slice(-100), (record) => {
       const id = record.id
@@ -474,7 +528,9 @@ export default class Network extends Tool {
           request._gridNode.data = gridData
           request._gridNode.render()
         } else {
-          request._gridNode = this._requestDataGrid.append(gridData, { selectable: true })
+          request._gridNode = this._requestDataGrid.append(gridData, {
+            selectable: true,
+          })
           $(request._gridNode.container).data('id', id)
         }
         this._updateRowClass(request._gridNode, request)
@@ -543,6 +599,7 @@ export default class Network extends Tool {
     this._interceptorInstalled = true
 
     const self = this
+    const origFetch = window.fetch
 
     // ---- XHR ----
     const proto = window.XMLHttpRequest.prototype
@@ -551,8 +608,10 @@ export default class Network extends Tool {
     const origSetHeader = proto.setRequestHeader
 
     proto.open = function (method, url) {
+      const args = Array.prototype.slice.call(arguments)
       const urlStr = String(url)
       const rewritten = self._applyRewrite(absoluteUrl(urlStr))
+      args[1] = rewritten
       this.__erudaInfo = {
         method: String(method).toUpperCase(),
         original: absoluteUrl(urlStr),
@@ -562,10 +621,11 @@ export default class Network extends Tool {
         mock: self._matchMock(rewritten),
         blocked: self._isBlocked(rewritten),
       }
-      return origOpen.call(this, method, rewritten)
+      return origOpen.apply(this, args)
     }
     proto.setRequestHeader = function (key, value) {
-      if (this.__erudaInfo && key && value) this.__erudaInfo.headers[key] = value
+      if (this.__erudaInfo && key && value != null)
+        this.__erudaInfo.headers[key] = value
       return origSetHeader.apply(this, arguments)
     }
     proto.send = function (data) {
@@ -575,7 +635,11 @@ export default class Network extends Tool {
       // Best-effort HTTP cache bypass, like DevTools "Disable cache".
       if (self._disableCache && !info.headers['Cache-Control']) {
         try {
-          origSetHeader.call(this, 'Cache-Control', 'no-cache, no-store, max-age=0')
+          origSetHeader.call(
+            this,
+            'Cache-Control',
+            'no-cache, no-store, max-age=0'
+          )
           origSetHeader.call(this, 'Pragma', 'no-cache')
         } catch {
           // Some headers may be forbidden; ignore.
@@ -602,18 +666,24 @@ export default class Network extends Tool {
       if (info.mock) {
         const rule = info.mock
         const mockBody = String(rule.body == null ? '' : rule.body)
-        const status = Number(rule.status) || 200
+        const status = normalizeMockStatus(rule.status)
         const contentType = rule.contentType || 'application/json'
+        const responseBody = mockResponseBody(status, mockBody)
         self._recordSynthetic('xhr', info, body, {
           status,
           displayStatus: status + ' *',
-          resTxt: mockBody,
+          resTxt: responseBody,
           resHeaders: { 'content-type': contentType },
           mock: true,
         })
         const xhr = this
         setTimeout(() => {
-          self._simulateXhr(xhr, { status, statusText: 'OK', body: mockBody, contentType })
+          self._simulateXhr(xhr, {
+            status,
+            statusText: 'OK',
+            body: responseBody,
+            contentType,
+          })
         }, 0)
         return
       }
@@ -649,13 +719,18 @@ export default class Network extends Tool {
     }
 
     // ---- fetch ----
-    const origFetch = window.fetch
     if (origFetch) {
       window.fetch = function (input, init) {
         const outerArgs = arguments
         const rawUrl =
-          typeof input === 'string' ? input : (input && (input.url || input.href)) || ''
-        const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
+          typeof input === 'string'
+            ? input
+            : input && (input.url || input.href)
+            ? input.url || input.href
+            : ''
+        const method = String(
+          (init && init.method) || (input && input.method) || 'GET'
+        ).toUpperCase()
         const headers = (init && init.headers) || (input && input.headers) || {}
         const body = init && typeof init.body === 'string' ? init.body : ''
         const urlStr = String(rawUrl)
@@ -687,32 +762,37 @@ export default class Network extends Tool {
             blocked: true,
           })
           return Promise.resolve(
-          new Response('', { status: 403, statusText: t('Blocked by eruda') })
-        )
+            new Response('', {
+              status: 403,
+              statusText: t('Blocked by eruda'),
+            })
+          )
         }
         if (mockRule) {
           const mockBody = String(mockRule.body == null ? '' : mockRule.body)
-          const status = Number(mockRule.status) || 200
-          const resHeaders = { 'content-type': mockRule.contentType || 'application/json' }
+          const status = normalizeMockStatus(mockRule.status)
+          const resHeaders = {
+            'content-type': mockRule.contentType || 'application/json',
+          }
+          const responseBody = mockResponseBody(status, mockBody)
           recordFetch(status + ' *', {
             status,
             displayStatus: status + ' *',
-            resTxt: mockBody,
+            resTxt: responseBody,
             resHeaders,
             mock: true,
           })
-          return new Promise((resolve) => {
-            setTimeout(() => {
-              try {
-                resolve(new Response(mockBody, { status, headers: resHeaders }))
-              } catch {
-                resolve(new Response(mockBody, { status }))
-              }
-            }, 0)
-          })
+          return Promise.resolve(
+            createMockResponse(status, responseBody, resHeaders)
+          )
         }
         if (profile && profile.offline) {
-          recordFetch('0', { status: 0, displayStatus: '0', resTxt: '', netError: true })
+          recordFetch('0', {
+            status: 0,
+            displayStatus: '0',
+            resTxt: '',
+            netError: true,
+          })
           return Promise.reject(new TypeError('Failed to fetch'))
         }
 
@@ -726,9 +806,10 @@ export default class Network extends Tool {
         const run = () => {
           let fetchArgs = outerArgs
           if (rewritten !== urlStr) {
-            if (typeof input === 'string') {
-              fetchArgs = [rewritten, init]
-            } else if (typeof URL !== 'undefined' && input instanceof URL) {
+            if (
+              typeof input === 'string' ||
+              (typeof URL !== 'undefined' && input instanceof URL)
+            ) {
               fetchArgs = [rewritten, init]
             } else {
               try {
@@ -738,32 +819,28 @@ export default class Network extends Tool {
               }
             }
           }
-          // DevTools "Disable HTTP cache" parity: force no-store.
+          // DevTools "Disable HTTP cache" parity: force no-store without
+          // rebuilding Request bodies or dropping Request-only options.
           if (self._disableCache) {
-            const url0 = fetchArgs[0]
-            const init0 = fetchArgs[1]
-            if (typeof url0 === 'string') {
-              fetchArgs = [url0, { ...(init0 || {}), cache: 'no-store' }]
-            } else if (init0 || (url0 && url0.cache !== 'no-store')) {
-              try {
-                fetchArgs = [
-                  new Request(url0, { ...(init0 || {}), cache: 'no-store' }),
-                  init0,
-                ]
-              } catch {
-                // Non-GET with cache option may throw; keep original.
-              }
-            }
+            fetchArgs = [
+              fetchArgs[0],
+              { ...(fetchArgs[1] || {}), cache: 'no-store' },
+            ]
           }
           return origFetch.apply(this, fetchArgs).then(
             (res) => {
               let extra = 0
               if (profile && profile.bps) {
                 const len = +(res.headers.get('content-length') || 0)
-                extra = len > 0 ? Math.min(8000, (len / profile.bps) * 1000) : profile.latency
+                extra =
+                  len > 0
+                    ? Math.min(8000, (len / profile.bps) * 1000)
+                    : profile.latency
               }
               if (extra > 0) {
-                return new Promise((resolve) => setTimeout(() => resolve(res), extra))
+                return new Promise((resolve) =>
+                  setTimeout(() => resolve(res), extra)
+                )
               }
               return res
             },
@@ -774,10 +851,24 @@ export default class Network extends Tool {
         }
 
         if (profile && profile.latency) {
-          return new Promise((resolve) => setTimeout(resolve, profile.latency)).then(run)
+          return new Promise((resolve) =>
+            setTimeout(resolve, profile.latency)
+          ).then(run)
         }
         return run()
       }
+    }
+
+    this._interceptorState = {
+      proto,
+      origOpen,
+      origSend,
+      origSetHeader,
+      wrappedOpen: proto.open,
+      wrappedSend: proto.send,
+      wrappedSetHeader: proto.setRequestHeader,
+      origFetch,
+      wrappedFetch: window.fetch,
     }
   }
   _simulateXhr(xhr, opts) {
@@ -822,7 +913,8 @@ export default class Network extends Tool {
       opts.contentType ? 'content-type: ' + opts.contentType + '\r\n' : ''
     )
     define('getResponseHeader', (name) => {
-      if (name && String(name).toLowerCase() === 'content-type') return opts.contentType || null
+      if (name && String(name).toLowerCase() === 'content-type')
+        return opts.contentType || null
       return null
     })
 
@@ -850,7 +942,8 @@ export default class Network extends Tool {
     const request = {
       name: getFileName(info.url),
       url: info.url,
-      originalUrl: info.original && info.original !== info.url ? info.original : null,
+      originalUrl:
+        info.original && info.original !== info.url ? info.original : null,
       status: opts.status,
       displayStatus: opts.displayStatus,
       type: opts.mock || opts.blocked ? tt.type : kind,
@@ -877,7 +970,9 @@ export default class Network extends Tool {
         request._gridNode.data = data
         request._gridNode.render()
       } else {
-        request._gridNode = this._requestDataGrid.append(data, { selectable: true })
+        request._gridNode = this._requestDataGrid.append(data, {
+          selectable: true,
+        })
         $(request._gridNode.container).data('id', id)
       }
       this._updateRowClass(request._gridNode, request)
@@ -895,7 +990,10 @@ export default class Network extends Tool {
       return
     }
 
-    const initiator = this._takeInitiator(params.request.url, params.request.method)
+    const initiator = this._takeInitiator(
+      params.request.url,
+      params.request.method
+    )
     const request = {
       name: getFileName(params.request.url),
       url: params.request.url,
@@ -920,7 +1018,9 @@ export default class Network extends Tool {
         request._gridNode.data = data
         request._gridNode.render()
       } else {
-        request._gridNode = this._requestDataGrid.append(data, { selectable: true })
+        request._gridNode = this._requestDataGrid.append(data, {
+          selectable: true,
+        })
         $(request._gridNode.container).data('id', params.requestId)
       }
       this._updateRowClass(request._gridNode, request)
@@ -930,6 +1030,7 @@ export default class Network extends Tool {
     this._updateStats()
     this._drawOverview()
     this._updateEmptyState()
+    this._syncOverviewTimer()
   }
   _updateRowClass(node, request) {
     const $node = $(node.container)
@@ -961,7 +1062,7 @@ export default class Network extends Tool {
   }
   _resReceivedExtraInfo = (params) => {
     const request = this._requests[params.requestId]
-    if (!this._isRecording || !request) {
+    if (!request) {
       return
     }
 
@@ -979,7 +1080,7 @@ export default class Network extends Tool {
   }
   _resReceived = (params) => {
     const request = this._requests[params.requestId]
-    if (!this._isRecording || !request) {
+    if (!request) {
       return
     }
 
@@ -998,7 +1099,7 @@ export default class Network extends Tool {
   }
   _loadingFinished = (params) => {
     const request = this._requests[params.requestId]
-    if (!this._isRecording || !request) {
+    if (!request) {
       return
     }
 
@@ -1015,10 +1116,11 @@ export default class Network extends Tool {
     request.render()
     this._updateStats()
     this._drawOverview()
+    this._syncOverviewTimer()
   }
   _loadingFailed = (params) => {
     const request = this._requests[params.requestId]
-    if (!this._isRecording || !request) {
+    if (!request) {
       return
     }
 
@@ -1033,6 +1135,7 @@ export default class Network extends Tool {
     request.render()
     this._updateStats()
     this._drawOverview()
+    this._syncOverviewTimer()
   }
   _updateButtons() {
     // Toolbar copy buttons were removed (they duplicated the Detail
@@ -1087,7 +1190,8 @@ export default class Network extends Tool {
   // ---------- filters ----------
   _matchFilters(request) {
     if (this._failedFilterOn && !isFailed(request)) return false
-    if (this._chip !== 'all' && classifyChip(request) !== this._chip) return false
+    if (this._chip !== 'all' && classifyChip(request) !== this._chip)
+      return false
     if (this._filterFn && !this._filterFn(request)) return false
     return true
   }
@@ -1096,14 +1200,6 @@ export default class Network extends Tool {
     const self = this
     const noFilter =
       !this._failedFilterOn && this._chip === 'all' && !this._filterFn
-    // Rebuild rows first, then set the filter: luna-data-grid applies the
-    // filter option by re-rendering existing nodes, but rows removed by a
-    // previous filter are not restored when the filter is cleared.
-    grid.clear()
-    each(this._requests, (request) => {
-      request._gridNode = null
-      request.render()
-    })
     if (noFilter) {
       grid.setOption('filter', '')
     } else {
@@ -1119,7 +1215,9 @@ export default class Network extends Tool {
     const self = this
     let html = ''
     each(CHIPS, (chip) => {
-      html += `<span class="${c('chip')}${self._chip === chip ? ' ' + c('chip-on') : ''}" data-chip="${chip}">${t(chip)}</span>`
+      html += `<span class="${c('chip')}${
+        self._chip === chip ? ' ' + c('chip-on') : ''
+      }" data-chip="${chip}">${t(chip)}</span>`
     })
     this._$chips.html(html)
   }
@@ -1172,7 +1270,9 @@ export default class Network extends Tool {
               record._gridNode.data = data
               record._gridNode.render()
             } else {
-              record._gridNode = self._requestDataGrid.append(data, { selectable: true })
+              record._gridNode = self._requestDataGrid.append(data, {
+                selectable: true,
+              })
               $(record._gridNode.container).data('id', id)
             }
             self._updateRowClass(record._gridNode, record)
@@ -1182,7 +1282,9 @@ export default class Network extends Tool {
         })
         self._updateStats()
         self._drawOverview()
-        self._container.notify(`${t('harImported')} (${records.length})`, { icon: 'success' })
+        self._container.notify(`${t('harImported')} (${records.length})`, {
+          icon: 'success',
+        })
       } catch {
         self._container.notify(t('harImportFailed'), { icon: 'error' })
       }
@@ -1209,12 +1311,23 @@ export default class Network extends Tool {
 
     const rows = []
     each(this._requests, (request) => rows.push(request))
+    rows.sort((a, b) => a.startTime - b.startTime)
+    const now = Date.now()
     let t0 = Infinity
     let t1 = -Infinity
+    const laneEnds = []
+    const rowLanes = new Map()
     each(rows, (r) => {
       if (r.startTime < t0) t0 = r.startTime
-      const end = r.startTime + (r.time || 0)
+      const duration = r.done
+        ? r.time || 0
+        : Math.max(r.time || 0, now - r.startTime)
+      const end = r.startTime + duration
       if (end > t1) t1 = end
+      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= r.startTime)
+      if (lane < 0) lane = laneEnds.length
+      laneEnds[lane] = end
+      rowLanes.set(r, lane)
     })
     if (!isFinite(t0)) {
       this._wfRange = null
@@ -1229,7 +1342,7 @@ export default class Network extends Tool {
     // ssl / wait / download), failing requests in red.
     const BAND_HEIGHT = 3
     const PADDING = 5
-    const numBands = Math.max((((h - PADDING - 1) / BAND_HEIGHT) - 1) | 0, 1)
+    const numBands = Math.max(((h - PADDING - 1) / BAND_HEIGHT - 1) | 0, 1)
     const bandH = h / numBands
     const SEG_COLORS = {
       queueing: '#c9cdd4',
@@ -1241,30 +1354,40 @@ export default class Network extends Tool {
       download: '#1a73e8',
     }
     ctx.globalAlpha = 0.95
-    each(rows, (r, i) => {
-      const y = (i % numBands) * bandH + 1
+    each(rows, (r) => {
+      const lane = rowLanes.get(r) || 0
+      const y = (lane % numBands) * bandH + 1
       const bh = Math.max(bandH - 2, 2)
-      const failed = r.blocked || r.status === 0 || (typeof r.status === 'number' && r.status >= 400)
+      const duration = r.done
+        ? r.time || 0
+        : Math.max(r.time || 0, now - r.startTime)
+      const baseX = ((r.startTime - t0) / span) * w
+      const spanW = (duration / span) * w
+      const failed =
+        r.blocked ||
+        r.status === 0 ||
+        (typeof r.status === 'number' && r.status >= 400)
       if (failed) {
-        const x = ((r.startTime - t0) / span) * w
         ctx.fillStyle = '#d93025'
-        ctx.fillRect(x, y, Math.max(((r.time || 20) / span) * w, 2), bh)
+        ctx.fillRect(baseX, y, Math.max(spanW, 2), bh)
+        return
+      }
+      if (!r.done) {
+        ctx.fillStyle = '#1a73e8'
+        ctx.fillRect(baseX, y, Math.max(spanW, 2), bh)
         return
       }
       const timing = getTimingSegments(r)
-      const total = timing.total || r.time || 0
+      const total = timing.total || duration
       if (!(total > 0)) {
-        // Pending request: gray dot at its start position.
-        const x = ((r.startTime - t0) / span) * w
+        const x = baseX
         ctx.fillStyle = 'rgba(154,160,166,0.7)'
         ctx.fillRect(x, y, 2, bh)
         return
       }
       each(timing.segments, (seg) => {
         if (!(seg.to > seg.from)) return
-        // Map segments onto the request's wall-clock span.
-        const baseX = (r.startTime - t0) / span * w
-        const spanW = ((r.time || total) / span) * w
+        // Map timing segments onto the request's wall-clock interval.
         const sx = baseX + (seg.from / total) * spanW
         const sw = Math.max(((seg.to - seg.from) / total) * spanW, 1)
         ctx.fillStyle = SEG_COLORS[seg.cls] || '#9aa0a6'
@@ -1289,41 +1412,73 @@ export default class Network extends Tool {
     const tabs = ['blocked', 'rewrite', 'mock']
     let tabsHtml = ''
     each(tabs, (id) => {
-      tabsHtml += `<span class="${c('pn-tab')}${id === tab ? ' ' + c('active') : ''}" data-ptab="${id}">${t(id)}</span>`
+      tabsHtml += `<span class="${c('pn-tab')}${
+        id === tab ? ' ' + c('active') : ''
+      }" data-ptab="${id}">${t(id)}</span>`
     })
 
     let body = ''
     if (tab === 'blocked') {
-      body = `<label class="${c('pn-enable-row')}"><input type="checkbox" class="${c('bp-enable')}"> ${t('enableBlocking')}</label>
+      body = `<label class="${c(
+        'pn-enable-row'
+      )}"><input type="checkbox" class="${c('bp-enable')}"> ${t(
+        'enableBlocking'
+      )}</label>
         <textarea class="${c('bp-patterns')}" spellcheck="false"></textarea>
         <div class="${c('pn-hint')}">${t('blockHint')}</div>
-        <div class="${c('pn-actions')}"><button class="${c('bp-save')}">${t('save')}</button></div>`
+        <div class="${c('pn-actions')}"><button class="${c('bp-save')}">${t(
+        'save'
+      )}</button></div>`
     } else if (tab === 'rewrite') {
       let rules = ''
       each(this._rewriteRules, (rule, i) => {
         rules += `<div class="${c('rule')}" data-rid="${i}">
-          <label class="${c('rule-en')}"><input type="checkbox" class="${c('rr-en')}"${rule.enabled ? ' checked' : ''}> ${t('enable')}</label>
-          <input class="${c('rr-pattern')}" placeholder="/api-old" value="${rule.pattern || ''}" spellcheck="false">
+          <label class="${c('rule-en')}"><input type="checkbox" class="${c(
+          'rr-en'
+        )}"${rule.enabled ? ' checked' : ''}> ${t('enable')}</label>
+          <input class="${c('rr-pattern')}" placeholder="/api-old" value="${
+          rule.pattern || ''
+        }" spellcheck="false">
           <span class="${c('rule-arrow')}">→</span>
-          <input class="${c('rr-replacement')}" placeholder="/api-new" value="${rule.replacement || ''}" spellcheck="false">
+          <input class="${c('rr-replacement')}" placeholder="/api-new" value="${
+          rule.replacement || ''
+        }" spellcheck="false">
           <span class="${c('rule-del')}">×</span>
         </div>`
       })
       body = `<div class="${c('rules')}">${rules}</div>
-        <button class="${c('add')} ${c('add-rewrite')}">+ ${t('addRule')}</button>
+        <button class="${c('add')} ${c('add-rewrite')}">+ ${t(
+        'addRule'
+      )}</button>
         <div class="${c('pn-hint')}">${t('rewriteHint')}</div>`
     } else {
       let rules = ''
       each(this._mockRules, (rule, i) => {
         rules += `<div class="${c('rule')} ${c('mock-rule')}" data-rid="${i}">
           <div class="${c('rule-line')}">
-            <label class="${c('rule-en')}"><input type="checkbox" class="${c('mr-en')}"${rule.enabled ? ' checked' : ''}> ${t('enable')}</label>
-            <input class="${c('mr-pattern')}" placeholder="/api/user/123" value="${rule.pattern || ''}" spellcheck="false">
-            <input class="${c('mr-status')}" placeholder="200" value="${rule.status || ''}">
-            <input class="${c('mr-type')}" placeholder="application/json" value="${rule.contentType || ''}" spellcheck="false">
+            <label class="${c('rule-en')}"><input type="checkbox" class="${c(
+          'mr-en'
+        )}"${rule.enabled ? ' checked' : ''}> ${t('enable')}</label>
+            <input class="${c(
+              'mr-pattern'
+            )}" placeholder="/api/user/123" value="${
+          rule.pattern || ''
+        }" spellcheck="false">
+            <input class="${c('mr-status')}" placeholder="200" value="${
+          rule.status || ''
+        }">
+            <input class="${c(
+              'mr-type'
+            )}" placeholder="application/json" value="${
+          rule.contentType || ''
+        }" spellcheck="false">
             <span class="${c('rule-del')}">×</span>
           </div>
-          <textarea class="${c('mr-body')}" placeholder='{"ok": true}' spellcheck="false">${rule.body || ''}</textarea>
+          <textarea class="${c(
+            'mr-body'
+          )}" placeholder='{"ok": true}' spellcheck="false">${
+          rule.body || ''
+        }</textarea>
         </div>`
       })
       body = `<div class="${c('rules')}">${rules}</div>
@@ -1332,13 +1487,16 @@ export default class Network extends Tool {
     }
 
     this._$rulesPanel.html(
-      `<div class="${c('pn-header')}">${t('rules')}<span class="${c('pn-close')}">×</span></div>
+      `<div class="${c('pn-header')}">${t('rules')}<span class="${c(
+        'pn-close'
+      )}">×</span></div>
       <div class="${c('pn-tabs')}">${tabsHtml}</div>
       <div class="${c('pn-body')}">${body}</div>`
     )
 
     if (tab === 'blocked') {
-      this._$rulesPanel.find(c('.bp-enable')).get(0).checked = this._blockEnabled
+      this._$rulesPanel.find(c('.bp-enable')).get(0).checked =
+        this._blockEnabled
       this._$rulesPanel.find(c('.bp-patterns')).val(this._blockPatternsText)
     }
   }
@@ -1381,7 +1539,9 @@ export default class Network extends Tool {
   }
   _applyI18n() {
     if (!this._$control) return
-    this._$control.find(c('.record')).attr('title', this._isRecording ? t('record') : t('stop'))
+    this._$control
+      .find(c('.record'))
+      .attr('title', this._isRecording ? t('record') : t('stop'))
     this._$control.find(c('.clear-request')).attr('title', t('clear'))
     this._$control.find(c('.har-export')).attr('title', t('exportHar'))
     this._$control.find(c('.har-import')).attr('title', t('importHar'))
@@ -1473,8 +1633,12 @@ export default class Network extends Tool {
         self._renderRulesPanel()
       })
       .on('click', c('.bp-save'), () => {
-        this._blockEnabled = this._$rulesPanel.find(c('.bp-enable')).get(0).checked
-        this._blockPatternsText = this._$rulesPanel.find(c('.bp-patterns')).val()
+        this._blockEnabled = this._$rulesPanel
+          .find(c('.bp-enable'))
+          .get(0).checked
+        this._blockPatternsText = this._$rulesPanel
+          .find(c('.bp-patterns'))
+          .val()
         this._blockMatchers = compileBlockPatterns(this._blockPatternsText)
         this._saveSettings()
         this._$rulesPanel.rmClass(c('show'))
@@ -1510,18 +1674,16 @@ export default class Network extends Tool {
         self._renderRulesPanel()
       })
 
-    this._$rulesPanel
-      .get(0)
-      .addEventListener(
-        'input',
-        (e) => {
-          const row = e.target.closest ? e.target.closest(c('.rule')) : null
-          if (!row) return
-          self._syncRuleFields(row, +row.getAttribute('data-rid'))
-          self._saveSettings()
-        },
-        true
-      )
+    this._$rulesPanel.get(0).addEventListener(
+      'input',
+      (e) => {
+        const row = e.target.closest ? e.target.closest(c('.rule')) : null
+        if (!row) return
+        self._syncRuleFields(row, +row.getAttribute('data-rid'))
+        self._saveSettings()
+      },
+      true
+    )
 
     requestDataGrid.on('select', (node) => {
       const id = $(node.container).data('id')
@@ -1560,7 +1722,8 @@ export default class Network extends Tool {
       this._requestDataGrid.setOption('columns', this._gridColumns())
       // luna-data-grid does not re-render the header when the columns
       // option changes, leaving header cells misaligned with rows.
-      if (this._requestDataGrid.renderHeader) this._requestDataGrid.renderHeader()
+      if (this._requestDataGrid.renderHeader)
+        this._requestDataGrid.renderHeader()
       // Re-render all rows so removed/added columns get their data back.
       this._applyGridFilter()
     }
@@ -1615,6 +1778,10 @@ export default class Network extends Tool {
   destroy() {
     super.destroy()
 
+    if (this._overviewTimer) {
+      clearInterval(this._overviewTimer)
+      this._overviewTimer = null
+    }
     this._rmCfg()
     emitter.off(emitter.I18N, this._onI18n)
     if (this._detail) this._detail.destroy()
@@ -1629,6 +1796,25 @@ export default class Network extends Tool {
     network.off('loadingFinished', this._loadingFinished)
     network.off('loadingFailed', this._loadingFailed)
 
+    const intercept = this._interceptorState
+    if (intercept) {
+      if (intercept.proto.open === intercept.wrappedOpen) {
+        intercept.proto.open = intercept.origOpen
+      }
+      if (intercept.proto.send === intercept.wrappedSend) {
+        intercept.proto.send = intercept.origSend
+      }
+      if (intercept.proto.setRequestHeader === intercept.wrappedSetHeader) {
+        intercept.proto.setRequestHeader = intercept.origSetHeader
+      }
+      if (window.fetch === intercept.wrappedFetch) {
+        window.fetch = intercept.origFetch
+      }
+      this._interceptorState = null
+      this._interceptorInstalled = false
+    }
+    window.removeEventListener('pagehide', this._saveNetworkPreserved)
+
     emitter.off(emitter.SCALE, this._updateScale)
   }
   _initTpl() {
@@ -1636,7 +1822,9 @@ export default class Network extends Tool {
     $el.html(
       c(`<div class="network">
         <div class="control">
-          <span class="icon-record record recording" title="${t('record')}"></span>
+          <span class="icon-record record recording" title="${t(
+            'record'
+          )}"></span>
           <span class="icon-clear clear-request" title="${t('clear')}"></span>
           <span class="icon-har har-export" title="${t('exportHar')}"></span>
           <span class="icon-import har-import" title="${t('importHar')}"></span>
@@ -1656,7 +1844,9 @@ export default class Network extends Tool {
             <input type="checkbox" class="preserve-log">
             <span>${t('Preserve Log')}</span>
           </label>
-          <input class="search" placeholder="${t('searchPh')}" spellcheck="false">
+          <input class="search" placeholder="${t(
+            'searchPh'
+          )}" spellcheck="false">
         </div>
         <canvas class="overview" height="44"></canvas>
         <div class="stats-bar">

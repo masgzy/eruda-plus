@@ -7,6 +7,11 @@ import escape from 'licia/escape'
 import pkg from '../../package.json'
 import { classPrefix as c } from '../lib/util'
 
+let resourceTimingCache = []
+let resourceTimingCacheAt = 0
+
+const RESOURCE_TIMING_CACHE_MS = 100
+
 export function getType(contentType) {
   if (!contentType) return 'unknown'
 
@@ -82,10 +87,14 @@ export function getCookieList() {
 export function getResourceTiming(url) {
   try {
     if (!window.performance || !performance.getEntriesByType) return null
-    const entries = performance.getEntriesByType('resource')
+    const now = Date.now()
+    if (now - resourceTimingCacheAt >= RESOURCE_TIMING_CACHE_MS) {
+      resourceTimingCache = performance.getEntriesByType('resource')
+      resourceTimingCacheAt = now
+    }
     let fallback = null
-    for (let i = entries.length - 1; i >= 0; i--) {
-      const entry = entries[i]
+    for (let i = resourceTimingCache.length - 1; i >= 0; i--) {
+      const entry = resourceTimingCache[i]
       if (entry.name === url) return entry
       // Fall back to entry with same path but different query.
       if (!fallback && stripQuery(entry.name) === stripQuery(url)) {
