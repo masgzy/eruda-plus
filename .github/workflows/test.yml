@@ -33,6 +33,7 @@ jobs:
         run: npm test
         env:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+          CHROME_HEADLESS_NO_SANDBOX: '1'
 
       - name: Build production bundle
         run: npm run build

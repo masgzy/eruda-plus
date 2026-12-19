@@ -27,7 +27,7 @@ export default [
       'prefer-const': 2,
     },
   },
-  {files: ['build/**/*.js', 'demo/server.js'], languageOptions: {globals: {...globals.node}}},
+  {files: ['build/**/*.js', 'demo/server.js', 'karma.conf.js'], languageOptions: {globals: {...globals.node}}},
   {
     ignores: ['test/**', 'dist/**', 'coverage/**', 'demo/eruda.js', 'site/public/eruda.js'],
   }
