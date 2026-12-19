@@ -653,7 +653,8 @@ export default class Network extends Tool {
     if (origFetch) {
       window.fetch = function (input, init) {
         const outerArgs = arguments
-        const rawUrl = typeof input === 'string' ? input : input && input.url ? input.url : ''
+        const rawUrl =
+          typeof input === 'string' ? input : (input && (input.url || input.href)) || ''
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
         const headers = (init && init.headers) || (input && input.headers) || {}
         const body = init && typeof init.body === 'string' ? init.body : ''
@@ -726,6 +727,8 @@ export default class Network extends Tool {
           let fetchArgs = outerArgs
           if (rewritten !== urlStr) {
             if (typeof input === 'string') {
+              fetchArgs = [rewritten, init]
+            } else if (typeof URL !== 'undefined' && input instanceof URL) {
               fetchArgs = [rewritten, init]
             } else {
               try {
