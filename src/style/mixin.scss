@@ -22,7 +22,7 @@
 }
 
 @mixin breadcrumb {
-  background: var(--darker-background);
+  background: var(--background);
   color: var(--primary);
   user-select: text;
   margin-bottom: 10px;
@@ -37,22 +37,25 @@
   @include absolute(100%, 40px);
   cursor: default;
   font-size: 0;
-  background: var(--darker-background);
+  background: var(--background);
   color: var(--primary);
   line-height: 20px;
   border-bottom: 1px solid var(--border);
   [class^='eruda-icon-'],
   [class*=' icon-'] {
-    display: inline-block;
-    padding: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
     font-size: $font-size-l;
     position: absolute;
     top: 0;
     cursor: pointer;
-    transition: color $anim-duration;
+    transition: color $anim-duration, background-color $anim-duration;
     &:active,
     &.active {
       color: var(--accent);
+      background: var(--highlight);
     }
   }
 }

@@ -48,7 +48,7 @@
   }
 
   .luna-console-nesting-level {
-    border-right-color: var(--border);
+    border-right-color: transparent;
     &::before {
       border-bottom-color: var(--border);
     }
@@ -59,7 +59,7 @@
       .luna-console-log-item {
         background: var(--contrast);
         &:not(.luna-console-error):not(.luna-console-warn) {
-          border-color: var(--border);
+          border-color: transparent;
         }
       }
     }
@@ -67,6 +67,8 @@
 
   .luna-console-log-item {
     border-bottom-color: var(--border);
+    border-left-color: transparent;
+    border-right-color: transparent;
     color: var(--foreground);
     a {
       color: var(--link-color) !important;
@@ -217,13 +219,14 @@
   .luna-data-grid {
     color: var(--foreground);
     background: var(--background);
-    border-color: var(--border);
+    border: 0;
     th,
     td {
-      border-color: var(--border);
+      border: 0;
+      border-bottom: 1px solid var(--border);
     }
     th {
-      background: var(--darker-background);
+      background: var(--background);
       &.luna-data-grid-sortable {
         &:hover,
         &:active {
@@ -546,8 +549,9 @@
 
   // Flat DevTools-style dialog.
   .luna-modal-body {
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-    border-radius: 4px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    border: 0;
+    border-radius: 6px;
     overflow: hidden;
   }
 

@@ -205,14 +205,12 @@ const en = {
   'User Agent': 'User Agent',
   Device: 'Device',
   System: 'System',
-  'Sponsor this Project': 'Sponsor this Project',
   About: 'About',
   screen: 'screen',
   viewport: 'viewport',
   'pixel ratio': 'pixel ratio',
   os: 'os',
   browser: 'browser',
-  'Wechat Pay': 'Wechat Pay',
 
   // ---- Entry button ----
   'Remember Entry Button Position': 'Remember Entry Button Position',
@@ -484,14 +482,12 @@ const zh = {
   'User Agent': '用户代理 (UA)',
   Device: '设备',
   System: '系统',
-  'Sponsor this Project': '赞助此项目',
   About: '关于',
   screen: '屏幕',
   viewport: '视口',
   'pixel ratio': '像素比',
   os: '操作系统',
   browser: '浏览器',
-  'Wechat Pay': '微信支付',
 
   // ---- Entry button ----
   'Remember Entry Button Position': '记住入口按钮位置',

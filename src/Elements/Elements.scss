@@ -57,7 +57,7 @@
     display: none;
     align-items: center;
     padding: 0 8px;
-    background: var(--darker-background);
+    background: var(--background);
     border-bottom: 1px solid var(--border);
     z-index: 5;
     &.active {
@@ -118,7 +118,7 @@
     line-height: 24px;
     bottom: 0;
     border-top: 1px solid var(--border);
-    background: var(--darker-background);
+    background: var(--background);
     color: var(--primary);
     font-size: $font-size-s;
     white-space: nowrap;
@@ -169,7 +169,7 @@
     h2 {
       min-height: 32px;
       color: var(--primary);
-      background: var(--contrast);
+      background: transparent;
       border-top: 0;
       border-bottom: 1px solid var(--border);
       padding: 7px 10px;

@@ -9,7 +9,7 @@
     border-bottom: 1px solid var(--border);
     .title,
     .content {
-      padding: $padding;
+      padding: 8px 12px;
     }
     .title {
       position: relative;
@@ -17,21 +17,24 @@
       display: flex;
       align-items: center;
       padding-right: 36px;
-      padding-bottom: $padding;
-      color: var(--primary);
-      background: var(--contrast);
-      font-weight: 500;
-      border-bottom: 1px solid var(--border);
+      color: var(--text-color);
+      background: transparent;
+      font-weight: 600;
+      font-size: $font-size-s;
+      letter-spacing: 0.02em;
       .icon-copy {
         position: absolute;
-        right: 10px;
+        right: 12px;
         top: 50%;
         transform: translateY(-50%);
-        color: var(--primary);
+        color: var(--text-color);
         cursor: pointer;
-        transition: color $anim-duration;
+        opacity: 0.65;
+        transition: color $anim-duration, opacity $anim-duration;
+        &:hover,
         &:active {
           color: var(--accent);
+          opacity: 1;
         }
       }
     }
@@ -46,8 +49,14 @@
         border-collapse: collapse;
         th,
         td {
-          border: 1px solid var(--border);
-          padding: 6px 8px;
+          border: 0;
+          padding: 5px 8px 5px 0;
+          text-align: left;
+          vertical-align: top;
+        }
+        td:first-child {
+          width: 112px;
+          color: var(--text-color);
         }
       }
       * {
@@ -55,11 +64,15 @@
       }
       a {
         color: var(--link-color);
+        text-decoration: none;
+        &:hover {
+          text-decoration: underline;
+        }
       }
     }
     .device-key,
     .system-key {
-      width: 100px;
+      width: 112px;
     }
   }
 }

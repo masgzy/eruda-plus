@@ -61,7 +61,7 @@
     align-items: center;
     height: 30px;
     padding: 0 10px;
-    background: var(--darker-background);
+    background: var(--background);
     border-bottom: 1px solid var(--border);
     .icon-filter {
       font-size: $font-size-l;
@@ -88,7 +88,7 @@
   }
   .watch-panel {
     display: none;
-    background: var(--darker-background);
+    background: var(--background);
     border-bottom: 1px solid var(--border);
     max-height: 150px;
     overflow: auto;
@@ -229,7 +229,7 @@
       width: 100%;
       height: 40px;
       color: var(--primary);
-      background: var(--darker-background);
+      background: var(--background);
       font-size: $font-size-s;
       border-top: 1px solid var(--border);
       .button {

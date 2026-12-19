@@ -38,7 +38,7 @@
     padding: 7px 10px;
     line-height: 18px;
     color: var(--primary);
-    background: var(--contrast);
+    background: transparent;
     border-bottom: 1px solid var(--border);
     font-weight: 500;
     @include right-btn();
