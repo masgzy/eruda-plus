@@ -1,6 +1,5 @@
 import Url from 'licia/Url'
 import contain from 'licia/contain'
-import escapeJsStr from 'licia/escapeJsStr'
 import isUndef from 'licia/isUndef'
 import last from 'licia/last'
 import map from 'licia/map'
@@ -31,10 +30,6 @@ export function hasSafeArea() {
     }
   }
   return false
-}
-
-export function escapeJsonStr(str) {
-  return escapeJsStr(str).replace(/\\'/g, "'").replace(/\t/g, '\\t')
 }
 
 export function safeStorage(type, memReplacement) {
@@ -147,19 +142,6 @@ function processClass(str) {
 
 export function eventClient(type, e) {
   const name = type === 'x' ? 'clientX' : 'clientY'
-
-  if (e[name]) {
-    return e[name]
-  }
-  if (e.changedTouches) {
-    return e.changedTouches[0][name]
-  }
-
-  return 0
-}
-
-export function eventPage(type, e) {
-  const name = type === 'x' ? 'pageX' : 'pageY'
 
   if (e[name]) {
     return e[name]

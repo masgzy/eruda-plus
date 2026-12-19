@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
+import { erudaBundlePath } from './erudaBundle.js'
 
 // ---------------------------------------------------------------------------
 // LiveDemo — a real eruda-plus console embedded on the home page.
@@ -24,7 +25,7 @@ const ready = ref(false)
 // language instead of showing Chinese labels on the English site.
 const EN = () => typeof location !== 'undefined' && location.pathname.startsWith('/en')
 
-const JS_URL = `${import.meta.env.BASE_URL}eruda.js`
+const JS_URL = `${import.meta.env.BASE_URL}${erudaBundlePath}`
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {

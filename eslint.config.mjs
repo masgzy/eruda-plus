@@ -29,6 +29,14 @@ export default [
   },
   {files: ['build/**/*.js', 'demo/server.js', 'karma.conf.js'], languageOptions: {globals: {...globals.node}}},
   {
-    ignores: ['test/**', 'dist/**', 'coverage/**', 'demo/eruda.js', 'site/public/eruda.js'],
+    ignores: [
+      'test/**',
+      'dist/**',
+      'coverage/**',
+      'demo/eruda.js',
+      'site/public/eruda.js',
+      'site/public/eruda-*.js',
+      'site/.vitepress/theme/erudaBundle.js',
+    ],
   }
 ]

@@ -3,6 +3,7 @@ import $ from 'licia/$'
 import ms from 'licia/ms'
 import each from 'licia/each'
 import Detail from './Detail'
+import RequestInterceptor from './RequestInterceptor'
 import throttle from 'licia/throttle'
 import {
   getFileName,
@@ -20,6 +21,7 @@ import MediaQuery from 'licia/MediaQuery'
 import extend from 'licia/extend'
 import {
   getType,
+  normalizeMockStatus,
   buildHar,
   harToRecords,
   compileBlockPatterns,
@@ -27,9 +29,7 @@ import {
   compileFilter,
   isFailed,
   classifyChip,
-  parseInitiator,
   initiatorLabel,
-  absoluteUrl,
   formatBytes,
   formatMs,
   getTimingSegments,
@@ -99,21 +99,6 @@ function methodCell(request) {
   return span
 }
 
-function normalizeMockStatus(status) {
-  const value = Number(status)
-  if (!Number.isInteger(value) || value < 200 || value > 599) return 200
-  return value
-}
-
-function createMockResponse(status, body, headers) {
-  const responseBody = [204, 205, 304].indexOf(status) >= 0 ? null : body
-  return new Response(responseBody, { status, headers })
-}
-
-function mockResponseBody(status, body) {
-  return [204, 205, 304].indexOf(status) >= 0 ? '' : body
-}
-
 export default class Network extends Tool {
   constructor() {
     super()
@@ -138,8 +123,6 @@ export default class Network extends Tool {
     this._rewriteRules = []
     this._mockRules = []
     this._panelTab = 'blocked'
-    this._interceptorInstalled = false
-    this._interceptorState = null
     this._overviewTimer = null
     this._blockedId = 0
 
@@ -152,6 +135,15 @@ export default class Network extends Tool {
     // Initiator matching queue (url+method -> initiator)
     this._initiatorQueue = []
 
+    this._requestInterceptor = new RequestInterceptor({
+      applyRewrite: (url) => this._applyRewrite(url),
+      matchMock: (url) => this._matchMock(url),
+      isBlocked: (url) => this._isBlocked(url),
+      disableCache: () => this._disableCache,
+      throttleProfile: () => this._throttleProfile(),
+      pushInitiator: (entry) => this._pushInitiator(entry),
+      recordSynthetic: (...args) => this._recordSynthetic(...args),
+    })
     this._loadSettings()
   }
   init($el, container) {
@@ -169,7 +161,7 @@ export default class Network extends Tool {
     })
     emitter.on(emitter.I18N, this._onI18n)
     this._resizeSensor = new ResizeSensor($el.get(0))
-    this._installIntercept()
+    this._requestInterceptor.install()
     this._bindEvent()
     this._initCfg()
     this._updateStats()
@@ -631,343 +623,6 @@ export default class Network extends Tool {
   }
 
   // ---------- unified intercept: rewrite -> mock -> block -> throttle ----------
-  _installIntercept() {
-    if (this._interceptorInstalled) {
-      return
-    }
-    this._interceptorInstalled = true
-
-    const self = this
-    const origFetch = window.fetch
-
-    // ---- XHR ----
-    const proto = window.XMLHttpRequest.prototype
-    const origOpen = proto.open
-    const origSend = proto.send
-    const origSetHeader = proto.setRequestHeader
-
-    proto.open = function (method, url) {
-      const args = Array.prototype.slice.call(arguments)
-      const urlStr = String(url)
-      const rewritten = self._applyRewrite(absoluteUrl(urlStr))
-      args[1] = rewritten
-      this.__erudaInfo = {
-        method: String(method).toUpperCase(),
-        original: absoluteUrl(urlStr),
-        url: rewritten,
-        headers: {},
-        initiator: parseInitiator(),
-        mock: self._matchMock(rewritten),
-        blocked: self._isBlocked(rewritten),
-      }
-      return origOpen.apply(this, args)
-    }
-    proto.setRequestHeader = function (key, value) {
-      if (this.__erudaInfo && key && value != null)
-        this.__erudaInfo.headers[key] = value
-      return origSetHeader.apply(this, arguments)
-    }
-    proto.send = function (data) {
-      const info = this.__erudaInfo
-      if (!info) return origSend.apply(this, arguments)
-
-      // Best-effort HTTP cache bypass, like DevTools "Disable cache".
-      if (self._disableCache && !info.headers['Cache-Control']) {
-        try {
-          origSetHeader.call(
-            this,
-            'Cache-Control',
-            'no-cache, no-store, max-age=0'
-          )
-          origSetHeader.call(this, 'Pragma', 'no-cache')
-        } catch {
-          // Some headers may be forbidden; ignore.
-        }
-      }
-
-      const body = typeof data === 'string' ? data : ''
-
-      if (info.blocked) {
-        self._recordSynthetic('xhr', info, body, {
-          status: 403,
-          displayStatus: 'blocked',
-          resTxt: '',
-          blocked: true,
-        })
-        self._simulateXhr(this, {
-          status: 403,
-          statusText: t('Blocked by eruda'),
-          body: '',
-          contentType: '',
-        })
-        return
-      }
-      if (info.mock) {
-        const rule = info.mock
-        const mockBody = String(rule.body == null ? '' : rule.body)
-        const status = normalizeMockStatus(rule.status)
-        const contentType = rule.contentType || 'application/json'
-        const responseBody = mockResponseBody(status, mockBody)
-        self._recordSynthetic('xhr', info, body, {
-          status,
-          displayStatus: status + ' *',
-          resTxt: responseBody,
-          resHeaders: { 'content-type': contentType },
-          mock: true,
-        })
-        const xhr = this
-        setTimeout(() => {
-          self._simulateXhr(xhr, {
-            status,
-            statusText: 'OK',
-            body: responseBody,
-            contentType,
-          })
-        }, 0)
-        return
-      }
-
-      const profile = self._throttleProfile()
-      if (profile && profile.offline) {
-        self._recordSynthetic('xhr', info, body, {
-          status: 0,
-          displayStatus: '0',
-          resTxt: '',
-          netError: true,
-        })
-        self._simulateXhr(this, { networkError: true })
-        return
-      }
-
-      self._pushInitiator({
-        url: info.url,
-        method: info.method,
-        ts: Date.now(),
-        initiator: info.initiator,
-      })
-
-      if (profile && profile.latency) {
-        const args = arguments
-        const xhr = this
-        setTimeout(() => {
-          origSend.apply(xhr, args)
-        }, profile.latency)
-        return
-      }
-      return origSend.apply(this, arguments)
-    }
-
-    // ---- fetch ----
-    if (origFetch) {
-      window.fetch = function (input, init) {
-        const outerArgs = arguments
-        const rawUrl =
-          typeof input === 'string'
-            ? input
-            : input && (input.url || input.href)
-            ? input.url || input.href
-            : ''
-        const method = String(
-          (init && init.method) || (input && input.method) || 'GET'
-        ).toUpperCase()
-        const headers = (init && init.headers) || (input && input.headers) || {}
-        const body = init && typeof init.body === 'string' ? init.body : ''
-        const urlStr = String(rawUrl)
-        const rewritten = self._applyRewrite(absoluteUrl(urlStr))
-        const mockRule = self._matchMock(rewritten)
-        const blocked = self._isBlocked(rewritten)
-        const profile = self._throttleProfile()
-
-        const recordFetch = (displayStatus, opts) => {
-          self._recordSynthetic(
-            'fetch',
-            {
-              method,
-              original: absoluteUrl(urlStr),
-              url: rewritten,
-              headers,
-              initiator: parseInitiator(),
-            },
-            body,
-            opts
-          )
-        }
-
-        if (blocked) {
-          recordFetch('blocked', {
-            status: 403,
-            displayStatus: 'blocked',
-            resTxt: '',
-            blocked: true,
-          })
-          return Promise.resolve(
-            new Response('', {
-              status: 403,
-              statusText: t('Blocked by eruda'),
-            })
-          )
-        }
-        if (mockRule) {
-          const mockBody = String(mockRule.body == null ? '' : mockRule.body)
-          const status = normalizeMockStatus(mockRule.status)
-          const resHeaders = {
-            'content-type': mockRule.contentType || 'application/json',
-          }
-          const responseBody = mockResponseBody(status, mockBody)
-          recordFetch(status + ' *', {
-            status,
-            displayStatus: status + ' *',
-            resTxt: responseBody,
-            resHeaders,
-            mock: true,
-          })
-          return Promise.resolve(
-            createMockResponse(status, responseBody, resHeaders)
-          )
-        }
-        if (profile && profile.offline) {
-          recordFetch('0', {
-            status: 0,
-            displayStatus: '0',
-            resTxt: '',
-            netError: true,
-          })
-          return Promise.reject(new TypeError('Failed to fetch'))
-        }
-
-        self._pushInitiator({
-          url: rewritten,
-          method,
-          ts: Date.now(),
-          initiator: parseInitiator(),
-        })
-
-        const run = () => {
-          let fetchArgs = outerArgs
-          if (rewritten !== urlStr) {
-            if (
-              typeof input === 'string' ||
-              (typeof URL !== 'undefined' && input instanceof URL)
-            ) {
-              fetchArgs = [rewritten, init]
-            } else {
-              try {
-                fetchArgs = [new Request(rewritten, input), init]
-              } catch {
-                fetchArgs = outerArgs
-              }
-            }
-          }
-          // DevTools "Disable HTTP cache" parity: force no-store without
-          // rebuilding Request bodies or dropping Request-only options.
-          if (self._disableCache) {
-            fetchArgs = [
-              fetchArgs[0],
-              { ...(fetchArgs[1] || {}), cache: 'no-store' },
-            ]
-          }
-          return origFetch.apply(this, fetchArgs).then(
-            (res) => {
-              let extra = 0
-              if (profile && profile.bps) {
-                const len = +(res.headers.get('content-length') || 0)
-                extra =
-                  len > 0
-                    ? Math.min(8000, (len / profile.bps) * 1000)
-                    : profile.latency
-              }
-              if (extra > 0) {
-                return new Promise((resolve) =>
-                  setTimeout(() => resolve(res), extra)
-                )
-              }
-              return res
-            },
-            (err) => {
-              throw err
-            }
-          )
-        }
-
-        if (profile && profile.latency) {
-          return new Promise((resolve) =>
-            setTimeout(resolve, profile.latency)
-          ).then(run)
-        }
-        return run()
-      }
-    }
-
-    this._interceptorState = {
-      proto,
-      origOpen,
-      origSend,
-      origSetHeader,
-      wrappedOpen: proto.open,
-      wrappedSend: proto.send,
-      wrappedSetHeader: proto.setRequestHeader,
-      origFetch,
-      wrappedFetch: window.fetch,
-    }
-  }
-  _simulateXhr(xhr, opts) {
-    const define = (name, value) => {
-      try {
-        Object.defineProperty(xhr, name, {
-          value,
-          configurable: true,
-        })
-      } catch {
-        // Ignore.
-      }
-    }
-    if (opts.networkError) {
-      define('readyState', 4)
-      define('status', 0)
-      define('statusText', '')
-      define('response', '')
-      if (xhr.responseType === '' || xhr.responseType === 'text') {
-        define('responseText', '')
-      }
-      setTimeout(() => {
-        try {
-          xhr.dispatchEvent(new Event('readystatechange'))
-          const ProgressEventCtor = window.ProgressEvent || Event
-          xhr.dispatchEvent(new ProgressEventCtor('error'))
-          xhr.dispatchEvent(new ProgressEventCtor('loadend'))
-        } catch {
-          // Ignore.
-        }
-      }, 0)
-      return
-    }
-    define('readyState', 4)
-    define('status', opts.status)
-    define('statusText', opts.statusText || 'OK')
-    define('response', opts.body)
-    if (xhr.responseType === '' || xhr.responseType === 'text') {
-      define('responseText', opts.body)
-    }
-    define('getAllResponseHeaders', () =>
-      opts.contentType ? 'content-type: ' + opts.contentType + '\r\n' : ''
-    )
-    define('getResponseHeader', (name) => {
-      if (name && String(name).toLowerCase() === 'content-type')
-        return opts.contentType || null
-      return null
-    })
-
-    setTimeout(() => {
-      try {
-        xhr.dispatchEvent(new Event('readystatechange'))
-        const ProgressEventCtor = window.ProgressEvent || Event
-        xhr.dispatchEvent(new ProgressEventCtor('load'))
-        xhr.dispatchEvent(new ProgressEventCtor('loadend'))
-      } catch {
-        // Ignore.
-      }
-    }, 0)
-  }
   _recordSynthetic(kind, info, body, opts) {
     if (!this._isRecording) {
       return
@@ -1856,23 +1511,7 @@ export default class Network extends Tool {
     network.off('loadingFinished', this._loadingFinished)
     network.off('loadingFailed', this._loadingFailed)
 
-    const intercept = this._interceptorState
-    if (intercept) {
-      if (intercept.proto.open === intercept.wrappedOpen) {
-        intercept.proto.open = intercept.origOpen
-      }
-      if (intercept.proto.send === intercept.wrappedSend) {
-        intercept.proto.send = intercept.origSend
-      }
-      if (intercept.proto.setRequestHeader === intercept.wrappedSetHeader) {
-        intercept.proto.setRequestHeader = intercept.origSetHeader
-      }
-      if (window.fetch === intercept.wrappedFetch) {
-        window.fetch = intercept.origFetch
-      }
-      this._interceptorState = null
-      this._interceptorInstalled = false
-    }
+    this._requestInterceptor.destroy()
     window.removeEventListener('pagehide', this._saveNetworkPreserved)
 
     emitter.off(emitter.SCALE, this._updateScale)

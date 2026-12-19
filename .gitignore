@@ -5,3 +5,7 @@ coverage/
 test/playground.html
 npm-debug.log
 package-lock.json
+/demo/eruda.js
+/site/public/eruda.js
+/site/public/eruda-*.js
+/site/.vitepress/theme/erudaBundle.js

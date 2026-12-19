@@ -40,3 +40,11 @@ jobs:
 
       - name: Check ES5 compatibility
         run: npm run es5
+
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Build site
+        working-directory: site
+        run: npm run build
