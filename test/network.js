@@ -77,6 +77,74 @@ describe('network', function () {
         })
     })
 
+    it('copies tuple-form request headers', function () {
+      const detail = eruda.get('network')._detail
+      detail._request = {
+        reqHeaders: [['x-session-token', 'secret value']],
+        resHeaders: [],
+      }
+      spyOn(detail, '_copyText')
+
+      detail._copyHeaders('request')
+
+      expect(detail._copyText).toHaveBeenCalledWith(
+        'x-session-token: secret value'
+      )
+    })
+
+    it('copies Headers instances into valid Fetch snippets', function () {
+      const detail = eruda.get('network')._detail
+      detail._request = {
+        url: 'https://example.test/api',
+        method: 'GET',
+        reqHeaders: new Headers([['x-note', 'say "hello"']]),
+      }
+      spyOn(detail, '_copyText')
+
+      detail._copyFetch()
+
+      expect(detail._copyText).toHaveBeenCalled()
+      expect(detail._copyText.calls.mostRecent().args[0]).toContain(
+        '"x-note": "say \\"hello\\""'
+      )
+    })
+
+    it('does not parse oversized response previews', function () {
+      const detail = eruda.get('network')._detail
+      const response = detail._responseHtml({
+        type: 'text',
+        status: 200,
+        size: 2000000,
+        resTxt: '{"large":true}',
+        responseTruncated: true,
+        resHeaders: { 'content-type': 'application/json' },
+      })
+
+      expect(response).toContain('data-response-length')
+      expect(response).not.toContain('"large": true')
+    })
+
+    it('evicts old previews within the total response budget', function () {
+      const network = eruda.get('network')
+      const previousRequests = network._requests
+      const previousResponseBytes = network._responseTextBytes
+      const oldest = { startTime: 1, resTxt: '' }
+      network._requests = { oldest }
+      network._responseTextBytes = 0
+      network._setResponseText(oldest, 'old'.repeat(100 * 1024), false)
+      for (let i = 0; i < 50; i++) {
+        const request = { startTime: i + 2, resTxt: '' }
+        network._requests['request-' + i] = request
+        network._setResponseText(request, 'x'.repeat(100 * 1024), false)
+      }
+
+      expect(network._responseTextBytes).toBeLessThanOrEqual(4 * 1024 * 1024)
+      expect(oldest.responseEvicted).toBe(true)
+      expect(oldest.resTxt).toBe('')
+      network._requests = previousRequests
+      network._responseTextBytes = previousResponseBytes
+    })
+
     it('preserves optional xhr open arguments', function (done) {
       const network = eruda.get('network')
       const url = new URL('/__eruda_xhr_open_test__', window.location.href)

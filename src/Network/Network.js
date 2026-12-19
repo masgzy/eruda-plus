@@ -40,6 +40,8 @@ import {
 } from './util'
 
 const SETTINGS_KEY = 'eruda_network_settings'
+const MAX_RESPONSE_PREVIEW_LENGTH = 100 * 1024
+const MAX_RETAINED_RESPONSE_BYTES = 4 * 1024 * 1024
 
 // Aligned with Chrome DevTools request filter chips.
 const CHIPS = [
@@ -120,6 +122,7 @@ export default class Network extends Tool {
 
     this.name = 'network'
     this._requests = {}
+    this._responseTextBytes = 0
     this._selectedRequest = null
     this._isRecording = true
 
@@ -185,6 +188,7 @@ export default class Network extends Tool {
   }
   clear() {
     this._requests = {}
+    this._responseTextBytes = 0
     if (this._overviewTimer) {
       clearInterval(this._overviewTimer)
       this._overviewTimer = null
@@ -193,6 +197,31 @@ export default class Network extends Tool {
     this._updateStats()
     this._drawOverview()
     this._updateEmptyState()
+  }
+  _setResponseText(request, text, truncated) {
+    this._responseTextBytes -= (request.resTxt || '').length * 2
+    const responseText = typeof text === 'string' ? text : ''
+    request.resTxt = responseText.slice(0, MAX_RESPONSE_PREVIEW_LENGTH)
+    request.responseTruncated =
+      !!truncated || responseText.length > MAX_RESPONSE_PREVIEW_LENGTH
+    request.responseEvicted = false
+    this._responseTextBytes += request.resTxt.length * 2
+
+    if (this._responseTextBytes <= MAX_RETAINED_RESPONSE_BYTES) return
+    const requests = Object.keys(this._requests)
+      .map((id) => this._requests[id])
+      .filter((item) => item && item !== request && item.resTxt)
+      .sort((a, b) => a.startTime - b.startTime)
+    while (
+      this._responseTextBytes > MAX_RETAINED_RESPONSE_BYTES &&
+      requests.length > 0
+    ) {
+      const oldest = requests.shift()
+      this._responseTextBytes -= oldest.resTxt.length * 2
+      oldest.resTxt = ''
+      oldest.responseTruncated = true
+      oldest.responseEvicted = true
+    }
   }
   requests() {
     const ret = []
@@ -507,6 +536,9 @@ export default class Network extends Tool {
         initiator: r.initiator,
         data: cap(r.data),
         resTxt: cap(r.resTxt),
+        responseTruncated:
+          r.responseTruncated || (r.resTxt || '').length > 50000,
+        responseEvicted: r.responseEvicted,
         reqHeaders: r.reqHeaders || {},
         resHeaders: r.resHeaders || {},
       })
@@ -535,8 +567,15 @@ export default class Network extends Tool {
         }
         this._updateRowClass(request._gridNode, request)
       }
-      request.render()
       this._requests[id] = request
+      const restoredResponseText = request.resTxt
+      request.resTxt = ''
+      this._setResponseText(
+        request,
+        restoredResponseText,
+        request.responseTruncated
+      )
+      request.render()
     })
     this._updateStats()
     this._drawOverview()
@@ -939,6 +978,8 @@ export default class Network extends Tool {
     const resHeaders = opts.resHeaders || {}
     const contentType = resHeaders['content-type'] || ''
     const tt = getType(contentType)
+    const responseText = typeof opts.resTxt === 'string' ? opts.resTxt : ''
+    const responseTruncated = responseText.length > MAX_RESPONSE_PREVIEW_LENGTH
     const request = {
       name: getFileName(info.url),
       url: info.url,
@@ -949,13 +990,14 @@ export default class Network extends Tool {
       type: opts.mock || opts.blocked ? tt.type : kind,
       subType: opts.mock || opts.blocked ? tt.subType : kind,
       chipType: 'xhr',
-      size: (opts.resTxt || '').length,
+      size: responseText.length,
       data: typeof body === 'string' ? body : '',
       method: info.method,
       startTime,
       time: 0,
       displayTime: '0 ms',
-      resTxt: opts.resTxt || '',
+      resTxt: '',
+      responseTruncated,
       done: true,
       blocked: opts.blocked,
       mock: opts.mock,
@@ -979,6 +1021,7 @@ export default class Network extends Tool {
     }
     request.render()
     this._requests[id] = request
+    this._setResponseText(request, responseText, responseTruncated)
     this._updateStats()
     this._drawOverview()
     this._updateEmptyState()
@@ -1109,9 +1152,17 @@ export default class Network extends Tool {
 
     request.size = params.encodedDataLength
     request.done = true
-    request.resTxt = chobitsu.domain('Network').getResponseBody({
+    const response = chobitsu.domain('Network').getResponseBody({
       requestId: params.requestId,
-    }).body
+    })
+    const responseText =
+      response && typeof response.body === 'string' ? response.body : ''
+    this._setResponseText(
+      request,
+      responseText,
+      !!params.responseTruncated ||
+        responseText.length > MAX_RESPONSE_PREVIEW_LENGTH
+    )
 
     request.render()
     this._updateStats()

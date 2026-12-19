@@ -4,7 +4,6 @@ import isEmpty from 'licia/isEmpty'
 import each from 'licia/each'
 import map from 'licia/map'
 import escape from 'licia/escape'
-import copy from 'licia/copy'
 import Emitter from 'licia/Emitter'
 import truncate from 'licia/truncate'
 import emitter from '../lib/emitter'
@@ -129,10 +128,13 @@ export default class Detail extends Emitter {
 
     this._$content.html(html)
   }
-  _section(title, body, startCollapsed = false) {
+  _section(title, body, startCollapsed = false, copyHeaders) {
     const collapsed = startCollapsed ? c('collapsed') : ''
+    const copyAction = copyHeaders
+      ? `<button class="${c('copy-section')}" data-copy-headers="${copyHeaders}" title="${t('copyHeaders')}">${t('copy')}</button>`
+      : ''
     return `<div class="${c('section')} ${collapsed}">
-      <h2 class="${c('sec-title')}"><span class="${c('icon-caret-down caret')}"></span>${escape(title)}</h2>
+      <h2 class="${c('sec-title')}"><span class="${c('icon-caret-down caret')}"></span>${escape(title)}${copyAction}</h2>
       <div class="${c('section-body')}">${body}</div>
     </div>`
   }
@@ -207,11 +209,15 @@ export default class Detail extends Emitter {
 
     html += this._section(
       t('responseHeaders'),
-      this._kvTable(resHeaders, t('Header'), t('Value'))
+      this._kvTable(resHeaders, t('Header'), t('Value')),
+      false,
+      'response'
     )
     html += this._section(
       t('requestHeaders'),
-      this._kvTable(reqHeaders, t('Header'), t('Value'))
+      this._kvTable(reqHeaders, t('Header'), t('Value')),
+      false,
+      'request'
     )
     if (queryParams.length > 0) {
       html += this._section(
@@ -261,11 +267,22 @@ export default class Detail extends Emitter {
   }
   _previewHtml(data) {
     if (data.type === 'image' && !data.mock) {
+      if (data.size > MAX_RES_LEN || data.responseTruncated) {
+        return `<div class="${c('hint')} ${c('large-response')}">${t(
+          'largeImagePreviewSkipped'
+        )}</div>`
+      }
       return `<div class="${c('image-preview')}"><img src="${escape(
         data.url
       )}" alt="preview" /></div>`
     }
+    if (data.responseTruncated && (isEmpty(data.resTxt) || trim(data.resTxt) === '')) {
+      return this._largeResponsePreview('', data.responseEvicted)
+    }
     if (!isEmpty(data.resTxt) && trim(data.resTxt) !== '') {
+      if (data.resTxt.length > MAX_RES_LEN || data.responseTruncated) {
+        return this._largeResponsePreview(data.resTxt, data.responseEvicted)
+      }
       const tree = jsonTreeHtml(data.resTxt)
       if (tree) return tree
     }
@@ -283,6 +300,19 @@ export default class Detail extends Emitter {
       )}</div>
     </div>`
   }
+  _largeResponsePreview(text, evicted = false) {
+    const sample = text
+      ? `<pre class="${c('code')}">${escape(
+          text.slice(0, MAX_RES_LEN)
+        )}\n…</pre>`
+      : ''
+    return this._section(
+      t('response'),
+      `<div class="${c('hint')} ${c('large-response')}" data-response-length="${text.length}">${t(
+        evicted ? 'responsePreviewEvicted' : 'largeResponse'
+      )}</div>${sample}`
+    )
+  }
   _responseHtml(data) {
     const resHeaders = toHeadersArray(data.resHeaders)
     const contentType = getHeaderName(resHeaders, 'content-type') || ''
@@ -295,14 +325,28 @@ export default class Detail extends Emitter {
     }
 
     if (data.type === 'image') {
+      if (data.size > MAX_RES_LEN || data.responseTruncated) {
+        return `${statusHtml}<div class="${c('hint')} ${c('large-response')}">${t(
+          'largeImagePreviewSkipped'
+        )}</div>`
+      }
       return `${statusHtml}<div class="${c('image-preview')}"><img src="${escape(
         data.url
       )}" alt="response image" /></div>`
     }
 
     const resTxt = data.resTxt
+    if (data.responseTruncated) {
+      return `${statusHtml}${this._largeResponsePreview(
+        resTxt || '',
+        data.responseEvicted
+      )}`
+    }
     if (isEmpty(resTxt) || trim(resTxt) === '') {
       return `${statusHtml}<div class="${c('hint')}">${t('emptyRes')}</div>`
+    }
+    if (resTxt.length > MAX_RES_LEN) {
+      return `${statusHtml}${this._largeResponsePreview(resTxt)}`
     }
 
     const pretty = prettyJson(resTxt)
@@ -355,15 +399,13 @@ export default class Detail extends Emitter {
     if (!data) return
 
     const headers = {}
-    const rh = data.reqHeaders
-    if (rh) {
-      if (typeof rh.forEach === 'function') {
-        rh.forEach((value, name) => (headers[name] = value))
-      } else {
-        each(rh, (value, name) => (headers[name] = value))
-      }
-    }
-    delete headers['content-length']
+    const rh = toHeadersArray(data.reqHeaders)
+    each(rh, (header) => {
+      headers[header.name] = header.value
+    })
+    Object.keys(headers).forEach((name) => {
+      if (name.toLowerCase() === 'content-length') delete headers[name]
+    })
 
     const init = { method: data.method, headers }
     if (!contain(['GET', 'HEAD'], data.method) && data.data) {
@@ -381,7 +423,7 @@ export default class Detail extends Emitter {
     const data = this._request
     if (!data) return
 
-    copy(
+    this._copyText(
       curlStr({
         requestMethod: data.method,
         url() {
@@ -394,20 +436,15 @@ export default class Detail extends Emitter {
           const reqHeaders = toHeadersArray(data.reqHeaders)
           reqHeaders.push({ name: 'User-Agent', value: navigator.userAgent })
           reqHeaders.push({ name: 'Referer', value: location.href })
-
           return reqHeaders
         },
       })
     )
-
-    this._devtools.notify(t('Copied'), { icon: 'success' })
   }
   _copyFetch = () => {
     const data = this._request
     if (!data) return
-
-    copy(fetchStr(data))
-    this._devtools.notify(t('copied'), { icon: 'success' })
+    this._copyText(fetchStr(data))
   }
   _copyRes = () => {
     const data = this._request
@@ -428,12 +465,28 @@ export default class Detail extends Emitter {
       out += `\n${t('responseHeaders')}\n\n`
       each(resHeaders, (h) => (out += `${h.name}: ${h.value}\n`))
     }
-    if (data.resTxt) {
-      out += `\n${data.resTxt}\n`
+    if (data.resTxt) out += `\n${data.resTxt}\n`
+    this._copyText(out)
+  }
+  _copyHeaders = (kind) => {
+    const data = this._request
+    if (!data) return
+    const headers = toHeadersArray(
+      kind === 'response' ? data.resHeaders : data.reqHeaders
+    )
+    const text = headers
+      .map((header) => `${header.name}: ${header.value}`)
+      .join('\n')
+    if (!text) {
+      this._devtools.notify(t('noHeadersToCopy'), { icon: 'error' })
+      return
     }
-
-    copy(out)
-    this._devtools.notify(t('Copied'), { icon: 'success' })
+    this._copyText(text)
+  }
+  _copyText(text) {
+    writeClipboardText(text)
+      .then(() => this._devtools.notify(t('copied'), { icon: 'success' }))
+      .catch(() => this._devtools.notify(t('copyFailed'), { icon: 'error' }))
   }
   _bindEvent() {
     const devtools = this._devtools
@@ -446,6 +499,12 @@ export default class Detail extends Emitter {
       .on('click', c('.copy-curl'), this._copyCurl)
       .on('click', c('.copy-fetch'), this._copyFetch)
       .on('click', c('.replay'), this._replay)
+      .on('click', c('.copy-section'), function (e) {
+        e.preventDefault()
+        e.stopPropagation()
+        e.stopImmediatePropagation()
+        self._copyHeaders(this.getAttribute('data-copy-headers'))
+      })
       .on('click', c('.tab'), function () {
         const tab = $(this).data('tab')
         if (!tab) return
@@ -491,6 +550,46 @@ export default class Detail extends Emitter {
       devtools.showTool('sources')
     }
   }
+}
+
+function writeClipboardText(text) {
+  const value = String(text)
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      return Promise.resolve(navigator.clipboard.writeText(value)).catch(() =>
+        writeClipboardFallback(value)
+      )
+    } catch {
+      return writeClipboardFallback(value)
+    }
+  }
+  return writeClipboardFallback(value)
+}
+
+function writeClipboardFallback(text) {
+  return new Promise((resolve, reject) => {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.top = '0'
+    textarea.style.left = '-9999px'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    let copied = false
+    try {
+      textarea.focus()
+      textarea.select()
+      textarea.setSelectionRange(0, textarea.value.length)
+      copied = document.execCommand('copy')
+    } catch {
+      copied = false
+    } finally {
+      if (textarea.parentNode) textarea.parentNode.removeChild(textarea)
+    }
+    if (copied) resolve()
+    else reject(new Error('Clipboard write failed'))
+  })
 }
 
 function getHeaderName(headers, name) {

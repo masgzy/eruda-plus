@@ -55,6 +55,11 @@ module.exports = {
   module: {
     rules: [
       {
+        test: /node_modules[\\/]chobitsu[\\/]dist[\\/]cjs[\\/](lib[\\/]request|domains[\\/]Network)\.js$/,
+        enforce: 'pre',
+        use: [path.resolve(__dirname, 'chobitsu-response-loader.js')],
+      },
+      {
         test: /\.js$/,
         include: [
           path.resolve(__dirname, '../src'),

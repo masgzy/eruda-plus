@@ -183,8 +183,34 @@ export function getTimingSegments(request) {
 export function toHeadersArray(headers) {
   if (!headers) return []
   const ret = []
+  if (Array.isArray(headers)) {
+    each(headers, (header) => {
+      if (Array.isArray(header) && header.length >= 2) {
+        ret.push({ name: header[0], value: header[1] })
+      } else if (header && typeof header === 'object') {
+        if (header.name != null) {
+          ret.push({ name: header.name, value: header.value })
+        } else {
+          each(header, (value, name) => ret.push({ name, value }))
+        }
+      }
+    })
+    return ret
+  }
   if (typeof headers.forEach === 'function') {
     headers.forEach((value, name) => ret.push({ name, value }))
+    return ret
+  }
+  if (typeof headers === 'string') {
+    each(headers.split(/\r?\n/), (line) => {
+      const separator = line.indexOf(':')
+      if (separator > 0) {
+        ret.push({
+          name: line.slice(0, separator).trim(),
+          value: line.slice(separator + 1).trim(),
+        })
+      }
+    })
     return ret
   }
   each(headers, (value, name) => ret.push({ name, value }))
@@ -576,19 +602,18 @@ export function fetchStr(request) {
     const name = h.name.toLowerCase()
     return name !== 'content-length' && name !== 'host'
   })
-  const lines = [`fetch('${request.url}', {`]
-  if (method !== 'GET') lines.push(`  method: '${method}',`)
+  const quote = (value) => JSON.stringify(String(value))
+  const lines = [`fetch(${quote(request.url)}, {`]
+  if (method !== 'GET') lines.push(`  method: ${quote(method)},`)
   if (headers.length > 0) {
     lines.push('  headers: {')
     each(headers, (h) => {
-      lines.push(`    '${h.name}': '${String(h.value).replace(/'/g, "\\'")}',`)
+      lines.push(`    ${quote(h.name)}: ${quote(h.value)},`)
     })
     lines.push('  },')
   }
   if (method !== 'GET' && method !== 'HEAD' && request.data) {
-    lines.push(
-      `  body: '${String(request.data).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',`
-    )
+    lines.push(`  body: ${quote(request.data)},`)
   }
   lines.push('})')
   return lines.join('\n')

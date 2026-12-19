@@ -812,6 +812,20 @@ $status-mock: #1a73e8;
           margin-right: 6px;
           transition: transform 0.2s;
         }
+        .copy-section {
+          margin-left: auto;
+          padding: 2px 8px;
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          background: transparent;
+          color: var(--accent);
+          font-size: 11px;
+          line-height: 16px;
+          cursor: pointer;
+          &:active {
+            background: var(--highlight);
+          }
+        }
       }
       &.collapsed {
         h2 .caret {
