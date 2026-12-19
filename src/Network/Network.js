@@ -1113,6 +1113,7 @@ export default class Network extends Tool {
 
     this._updateType(request)
     request.render()
+    this._refreshResponseDependentFilters()
   }
   _updateType(request) {
     const contentType = request.resHeaders['content-type'] || ''
@@ -1139,6 +1140,7 @@ export default class Network extends Tool {
     }
 
     request.render()
+    this._refreshResponseDependentFilters()
   }
   _loadingFinished = (params) => {
     const request = this._requests[params.requestId]
@@ -1165,6 +1167,7 @@ export default class Network extends Tool {
     )
 
     request.render()
+    this._refreshResponseDependentFilters()
     this._updateStats()
     this._drawOverview()
     this._syncOverviewTimer()
@@ -1184,6 +1187,7 @@ export default class Network extends Tool {
     request.done = true
 
     request.render()
+    this._refreshResponseDependentFilters()
     this._updateStats()
     this._drawOverview()
     this._syncOverviewTimer()
@@ -1259,6 +1263,11 @@ export default class Network extends Tool {
         if (!request) return true
         return self._matchFilters(request)
       })
+    }
+  }
+  _refreshResponseDependentFilters() {
+    if (this._failedFilterOn || (this._filterFn && this._filterFn.needsResponseData)) {
+      this._applyGridFilter()
     }
   }
   _renderChips() {
@@ -1897,7 +1906,7 @@ export default class Network extends Tool {
           </label>
           <input class="search" placeholder="${t(
             'searchPh'
-          )}" spellcheck="false">
+          )}" title="${t('searchHelp')}" spellcheck="false">
         </div>
         <canvas class="overview" height="44"></canvas>
         <div class="stats-bar">

@@ -1,3 +1,13 @@
+function matchesFilter(query, request) {
+  const network = eruda.get('network')
+  network._$search.val(query)
+  network._onSearchInput()
+  const matches = network._filterFn(request)
+  network._$search.val('')
+  network._onSearchInput()
+  return matches
+}
+
 describe('network', function () {
   beforeEach(function () {
     eruda.show('network')
@@ -34,6 +44,51 @@ describe('network', function () {
           done()
         }, 500)
       })
+    })
+
+    it('filters captured traffic by fields, ranges, and body text', function () {
+      const request = {
+        url: 'https://api.example.test/api/users',
+        name: 'users',
+        method: 'POST',
+        type: 'application',
+        subType: 'json',
+        chipType: 'xhr',
+        status: 404,
+        time: 750,
+        done: true,
+        data: '{"query":"hello world"}',
+        resTxt: '{"message":"access denied"}',
+        reqHeaders: {
+          Authorization: 'Bearer secret',
+          'content-type': 'application/json',
+        },
+        resHeaders: { 'content-type': 'application/json', 'x-trace-id': 'abc123' },
+      }
+
+      expect(
+        matchesFilter('method:POST host:api.example.test status:4xx duration:>=700 type:json', request)
+      ).toBe(true)
+      expect(matchesFilter('resBody:"access denied"', request)).toBe(true)
+      expect(matchesFilter('reqHeader:/authorization: bearer secret/', request)).toBe(true)
+      expect(matchesFilter('resHeader:x-trace-id', request)).toBe(true)
+      expect(matchesFilter('reqType:application/json resType:application/json', request)).toBe(true)
+      expect(matchesFilter('status:2xx', request)).toBe(false)
+      expect(matchesFilter('-resBody:success', request)).toBe(true)
+    })
+
+    it('limits request-body filtering to the preview sample', function () {
+      const request = {
+        data: 'x'.repeat(100 * 1024) + 'needle',
+        resTxt: '',
+      }
+      expect(matchesFilter('reqBody:needle', request)).toBe(false)
+    })
+
+    it('filters pending requests by state but excludes unfinished durations', function () {
+      const request = { status: 'pending', time: 0, done: false }
+      expect(matchesFilter('status:pending', request)).toBe(true)
+      expect(matchesFilter('duration:>=0', request)).toBe(false)
     })
 
     it('fetch accepts URL objects with mock rules', function (done) {

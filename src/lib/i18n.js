@@ -24,7 +24,9 @@ const en = {
   rules: 'Block / Rewrite / Mock',
   throttle: 'Throttling',
   lang: '中文',
-  searchPh: 'Filter  (/regex/  -exclude)',
+  searchPh: 'Filter (e.g. status:4xx resBody:token)',
+  searchHelp:
+    'Fields: url:, host:, method:, status:, type:, reqType:, resType:, protocol:, duration:, reqHeader:, reqBody:, resHeader:, resBody:. Supports quotes, /regex/, and -exclude. Examples: status:>=400, duration:>500. Body searches inspect up to 100 KiB of captured text.',
   all: 'All',
   xhr: 'Fetch/XHR',
   js: 'JS',
@@ -306,7 +308,9 @@ const zh = {
   rules: '屏蔽 / 重写 / Mock',
   throttle: '网络节流',
   lang: 'EN',
-  searchPh: '筛选 (/正则/  -排除)',
+  searchPh: '筛选（如 status:4xx resBody:关键字）',
+  searchHelp:
+    '字段：url:、host:、method:、status:、type:、reqType:、resType:、protocol:、duration:、reqHeader:、reqBody:、resHeader:、resBody:。支持引号、/正则/ 和 -排除；例如 status:>=400、duration:>500。请求体和响应体仅搜索最多 100 KiB 的已捕获文本。',
   all: '全部',
   xhr: 'Fetch/XHR',
   js: 'JS',
