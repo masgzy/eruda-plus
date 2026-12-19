@@ -7,12 +7,14 @@ describe('snippets', function () {
       expect($tool.find('.eruda-name').eq(0)).toContainText('Border All')
 
       let $body = $('body')
+      let styleCount = document.head.querySelectorAll('style').length
       let $btn = $tool.find('.eruda-run').eq(0)
 
       $btn.click()
       expect($body).toHaveCss({ outlineWidth: '2px' })
+      expect(document.head.querySelectorAll('style').length).toBe(styleCount + 1)
       $btn.click()
-      expect($body).toHaveCss({ outlineWidth: '0px' })
+      expect(document.head.querySelectorAll('style').length).toBe(styleCount)
     })
 
     it('refresh page', function () {

@@ -3,6 +3,13 @@
 .container {
   .luna-console {
     background: var(--background);
+    font-family: $font-family;
+    .luna-console-log-content {
+      line-height: 1.45;
+    }
+    .luna-console-code {
+      font-family: $font-family-mono;
+    }
   }
 
   @mixin luna-console-highlight {
@@ -356,7 +363,7 @@
     left: 0;
     top: 0;
     color: var(--foreground);
-    background: var(--darker-background);
+    background: var(--contrast);
   }
 
   .luna-tab-tabs-container {
@@ -364,20 +371,22 @@
   }
 
   .luna-tab-item {
-    font-size: 13px;
-    letter-spacing: 0.2px;
+    font-size: $font-size-s;
+    letter-spacing: 0;
     &.luna-tab-selected {
-      background: var(--contrast);
+      background: transparent;
       color: var(--accent);
       font-weight: 500;
-      box-shadow: inset 0 2px 0 var(--accent);
+      box-shadow: none;
     }
     &:hover {
       color: var(--select-foreground);
+      background: var(--highlight);
     }
   }
 
   .luna-tab-slider {
+    height: 2px;
     background: var(--accent);
   }
 

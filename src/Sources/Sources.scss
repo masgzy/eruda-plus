@@ -39,6 +39,11 @@
     font-size: $font-size-s;
     .breadcrumb {
       @include breadcrumb();
+      min-height: 32px;
+      margin-bottom: 0;
+      padding: 7px 10px;
+      font-size: $font-size;
+      background: var(--contrast);
     }
     .img-container {
       text-align: center;

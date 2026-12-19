@@ -417,7 +417,7 @@ const zh = {
   Elements: '元素',
   Network: '网络',
   Resources: '资源',
-  Sources: '来源',
+  Sources: '源代码',
   Info: '信息',
   Snippets: '代码段',
   Settings: '设置',

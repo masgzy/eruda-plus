@@ -264,6 +264,8 @@
       resize: none;
       color: var(--primary);
       background: var(--background);
+      font-family: $font-family-mono;
+      line-height: 1.45;
     }
   }
 }

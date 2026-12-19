@@ -3,11 +3,11 @@
 
 #snippets {
   @include overflow-auto(y);
-  padding: $padding;
+  padding: 0;
   .section {
-    margin-bottom: 10px;
-    border: 1px solid var(--border);
-    overflow: hidden;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
     cursor: pointer;
     &:active {
       .name {
@@ -16,11 +16,13 @@
       }
     }
     .name {
-      padding: $padding;
+      min-height: 32px;
+      padding: 7px 10px;
       line-height: 18px;
       color: var(--primary);
-      background: var(--darker-background);
+      background: var(--contrast);
       transition: background-color $anim-duration;
+      font-weight: 500;
       .btn {
         margin-left: 10px;
         float: right;
@@ -32,8 +34,9 @@
     }
     .description {
       font-size: $font-size-s;
+      line-height: 18px;
       color: var(--foreground);
-      padding: $padding;
+      padding: 6px 10px 8px;
       transition: background-color $anim-duration;
     }
   }

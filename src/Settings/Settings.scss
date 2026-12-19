@@ -3,6 +3,47 @@
 
 #settings {
   @include overflow-auto(y);
+  .luna-setting {
+    min-width: 0;
+    color: var(--primary);
+    background: transparent;
+    font-family: $font-family;
+    font-size: $font-size;
+  }
+  .luna-setting-item-title {
+    padding: 8px 10px 6px;
+    color: var(--accent);
+    background: var(--contrast);
+    border-bottom: 1px solid var(--border);
+    font-size: $font-size;
+    font-weight: 600;
+  }
+  .luna-setting-item-button,
+  .luna-setting-item-checkbox,
+  .luna-setting-item-input,
+  .luna-setting-item-markdown,
+  .luna-setting-item-number,
+  .luna-setting-item-select {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .luna-setting-item-separator {
+    border-color: var(--border);
+  }
+  .luna-setting-item input,
+  .luna-setting-item select,
+  .luna-setting-item button {
+    font-family: $font-family;
+    font-size: $font-size-s;
+    border-radius: 2px;
+  }
+  .luna-setting-item-select .luna-setting-select select {
+    width: auto;
+    max-width: 55vw;
+  }
+  .luna-setting-item-number input[type='number'] {
+    width: 80px;
+  }
 }
 
 .safe-area #settings {

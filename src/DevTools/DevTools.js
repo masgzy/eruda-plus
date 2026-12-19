@@ -340,12 +340,12 @@ export default class DevTools extends Emitter {
   }
   _initTab() {
     this._tab = new LunaTab(this._$el.find(c('.tab')).get(0), {
-      height: 40,
+      height: 32,
     })
     this._tab.on('select', (id) => this.showTool(id))
   }
   _updateTabHeight = (scale) => {
-    this._tab.setOption('height', 40 * scale)
+    this._tab.setOption('height', 32 * scale)
     nextTick(() => {
       this._tab.updateSlider()
     })

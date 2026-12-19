@@ -165,14 +165,17 @@
   .section {
     border-bottom: 1px solid var(--border);
     color: var(--foreground);
-    margin: 10px 0;
+    margin: 0;
     h2 {
+      min-height: 32px;
       color: var(--primary);
-      background: var(--darker-background);
-      border-top: 1px solid var(--border);
-      padding: $padding;
+      background: var(--contrast);
+      border-top: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 10px;
       line-height: 18px;
       font-size: $font-size;
+      font-weight: 500;
       transition: background-color $anim-duration;
       @include right-btn();
       &.active-effect {
@@ -199,7 +202,7 @@
     }
   }
   .text-content {
-    background: #fff;
+    background: var(--background);
     .content {
       @include overflow-auto(x);
       padding: $padding;
@@ -244,11 +247,12 @@
   .styles {
     font-size: $font-size-s;
     .style-wrapper {
-      padding: $padding;
+      padding: 8px 10px;
       .style-rules {
-        border: 1px solid var(--border);
-        padding: $padding;
-        margin-bottom: 10px;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        padding: 6px 0;
+        margin-bottom: 0;
         .rule {
           padding-left: 2em;
           word-break: break-all;
@@ -260,7 +264,7 @@
           }
         }
         &:last-child {
-          margin-bottom: 0;
+          border-bottom: 0;
         }
       }
     }
@@ -268,20 +272,22 @@
   .listeners {
     font-size: $font-size-s;
     .listener-wrapper {
-      padding: $padding;
+      padding: 8px 10px;
       .listener {
-        margin-bottom: 10px;
+        margin-bottom: 0;
         overflow: hidden;
-        border: 1px solid var(--border);
+        border: 0;
+        border-bottom: 1px solid var(--border);
         .listener-type {
-          padding: $padding;
-          background: var(--darker-background);
-          color: var(--primary);
+          padding: 6px 0;
+          background: transparent;
+          color: var(--accent);
+          font-weight: 500;
         }
         .listener-content {
           li {
             @include overflow-auto(x);
-            padding: $padding;
+            padding: 4px 0 8px;
             border-top: none;
           }
         }
