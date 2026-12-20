@@ -7,10 +7,17 @@ $status-warn: #e6860d;
 $status-err: #e53935;
 $status-mock: #1a73e8;
 
+$filter-height: 30px;
+$overview-height: 40px;
+$stats-height: 26px;
+$network-content-top: calc(
+  #{$toolbar-height} + #{$filter-height} + #{$overview-height} + #{$stats-height}
+);
+
 #network {
   .network {
     @include absolute();
-    padding-top: 136px;
+    padding-top: $network-content-top;
   }
   .control {
     padding: 0 8px;
@@ -100,8 +107,8 @@ $status-mock: #1a73e8;
     display: none;
   }
   .filter-bar {
-    @include absolute(100%, 30px);
-    top: 40px;
+    @include absolute(100%, $filter-height);
+    top: $toolbar-height;
     display: flex;
     align-items: center;
     padding: 0 8px;
@@ -180,8 +187,8 @@ $status-mock: #1a73e8;
     }
   }
   .overview {
-    @include absolute(100%, 40px);
-    top: 70px;
+    @include absolute(100%, $overview-height);
+    top: calc(#{$toolbar-height} + #{$filter-height});
     display: block;
     border-bottom: 1px solid var(--border);
     background: var(--background);
@@ -189,8 +196,8 @@ $status-mock: #1a73e8;
     z-index: 5;
   }
   .stats-bar {
-    @include absolute(100%, 26px);
-    top: 110px;
+    @include absolute(100%, $stats-height);
+    top: calc(#{$toolbar-height} + #{$filter-height} + #{$overview-height});
     display: flex;
     align-items: center;
     padding: 0 10px;
@@ -368,12 +375,10 @@ $status-mock: #1a73e8;
     color: #a142f4;
   }
 
-  // DevTools-style empty state ("Currently recording network activity").
-  // Sits below the data-grid header (136px chrome + 28px header) so it
-  // never covers the column titles.
+  // The data-grid header follows the compact toolbar, filter, overview and stats.
   .np-empty {
     @include absolute();
-    top: 164px;
+    top: calc(#{$network-content-top} + 28px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -491,8 +496,8 @@ $status-mock: #1a73e8;
   // Rules panel: Block / Rewrite / Mock
   .rules-panel {
     @include absolute();
-    top: 40px;
-    height: calc(100% - 40px);
+    top: $toolbar-height;
+    height: calc(100% - #{$toolbar-height});
     z-index: 30;
     display: none;
     background: var(--background);

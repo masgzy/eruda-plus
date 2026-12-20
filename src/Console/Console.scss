@@ -2,8 +2,8 @@
 @use '../style/mixin' as *;
 
 #console {
-  padding-top: 40px;
-  padding-bottom: 24px;
+  padding-top: $toolbar-height;
+  padding-bottom: 0;
   width: 100%;
   height: 100%;
   display: flex;
@@ -16,7 +16,8 @@
     min-height: 0;
   }
   .control {
-    padding: 10px 10px 10px 35px;
+    padding: 0 82px 0 28px;
+    line-height: $toolbar-height;
     @include control();
     .icon-clear {
       padding-right: 0px;
@@ -192,16 +193,18 @@
     }
   }
   .js-input {
-    pointer-events: none;
-    position: absolute;
-    z-index: 100;
-    left: 0;
-    bottom: 0;
+    position: relative;
+    flex: none;
+    min-height: $toolbar-height;
     width: 100%;
     border-top: 1px solid var(--border);
-    height: 24px;
+    background: var(--background);
+    height: $toolbar-height;
+    &:focus-within {
+      border-top-color: var(--accent);
+    }
     .icon-right {
-      line-height: 23px;
+      line-height: $toolbar-height;
       color: var(--accent);
       position: absolute;
       left: 10px;
@@ -209,16 +212,11 @@
       z-index: 10;
     }
     &.active {
-      height: 100%;
-      padding-top: 40px;
-      padding-bottom: 40px;
-      border-top: none;
-      .icon-right {
-        display: none;
-      }
+      height: 128px;
+      max-height: 60%;
+      padding-bottom: $toolbar-height;
       textarea {
         overflow: auto;
-        padding-left: 10px;
       }
     }
     .buttons {
@@ -227,34 +225,48 @@
       left: 0;
       bottom: 0;
       width: 100%;
-      height: 40px;
+      height: $toolbar-height;
       color: var(--primary);
       background: var(--background);
       font-size: $font-size-s;
       border-top: 1px solid var(--border);
       .button {
-        pointer-events: all;
         cursor: pointer;
+        margin: 0;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
         flex: 1;
         text-align: center;
         border-right: 1px solid var(--border);
-        height: 40px;
-        line-height: 40px;
+        height: $toolbar-height;
+        line-height: $toolbar-height;
         transition: background-color $anim-duration, color $anim-duration;
         &:last-child {
           border-right: none;
         }
+        &:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: -2px;
+        }
+        &:hover,
         &:active {
           color: var(--select-foreground);
           background: var(--highlight);
+        }
+        &.execute {
+          color: var(--accent);
+          font-weight: 600;
         }
       }
     }
     textarea {
       overflow: hidden;
       pointer-events: all;
-      padding: 3px 10px;
-      padding-left: 25px;
+      padding: 6px 10px 4px 28px;
       outline: none;
       border: none;
       font-size: $font-size;
@@ -271,21 +283,14 @@
 }
 
 .safe-area #console {
-  @include safe-area(padding-bottom, 24px);
-  &.js-input-hidden {
-    padding-bottom: 0;
-  }
   .js-input {
-    @include safe-area(height, 24px);
+    @include safe-area(height, $toolbar-height);
     &.active {
-      height: 100%;
-      @include safe-area(padding-bottom, 40px);
+      @include safe-area(height, 128px);
+      @include safe-area(padding-bottom, $toolbar-height);
     }
     .buttons {
-      @include safe-area(height, 40px);
-      .button {
-        @include safe-area(height, 40px);
-      }
+      @include safe-area(height, $toolbar-height);
     }
   }
 }

@@ -9,10 +9,11 @@
     border: 0;
     border-bottom: 1px solid var(--border);
     cursor: pointer;
+    &:hover,
     &:active {
       .name {
+        color: var(--accent);
         background: var(--highlight);
-        color: var(--select-foreground);
       }
     }
     .name {

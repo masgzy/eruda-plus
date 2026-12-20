@@ -4,24 +4,19 @@
     width: 40px;
     height: 40px;
     display: flex;
-    background: var(--contrast);
-    opacity: 0.92;
-    border: 1px solid var(--border);
-    border-radius: 50%;
+    background: #000;
+    opacity: 0.3;
+    border-radius: 10px;
     position: relative;
     z-index: 1000;
-    transition: opacity 0.15s, background-color 0.15s, box-shadow 0.15s;
-    color: var(--accent);
-    font-size: 22px;
+    transition: opacity 0.3s;
+    color: #fff;
+    font-size: 25px;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
     &.active,
-    &:active,
-    &:hover {
-      opacity: 1;
-      background: var(--highlight);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    &:active {
+      opacity: 0.8;
     }
   }
 }

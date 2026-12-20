@@ -233,11 +233,11 @@ export default class Console extends Tool {
       <div class="logs-container"></div>
       <div class="js-input">
         <div class="buttons">
-          <div class="button cancel">${t('Cancel')}</div>
-          <div class="button execute">${t('Execute')}</div>
+          <button type="button" class="button cancel">${t('Cancel')}</button>
+          <button type="button" class="button execute">${t('Execute')}</button>
         </div>
         <span class="icon-right"></span>
-        <textarea></textarea>
+        <textarea aria-label="JavaScript" placeholder="${t('Edit and run JavaScript')}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
       </div>
     `)
     )
@@ -414,7 +414,7 @@ export default class Console extends Tool {
         this._applyFilter(text)
       })
       .on('keydown', (e) => {
-        if (e.key === 'Escape') {
+        if (e.origEvent.key === 'Escape') {
           this._$filterInput.val('')
           this._$filterText.text('')
           this._applyFilter('')
@@ -438,7 +438,8 @@ export default class Console extends Tool {
       })
 
     this._$watchInput.on('keydown', (e) => {
-      if (e.key !== 'Enter') return
+      if (e.origEvent.key !== 'Enter' || e.origEvent.isComposing) return
+      e.preventDefault()
       const expr = this._$watchInput.val().trim()
       if (expr === '') return
       this._addWatch(expr)
@@ -447,17 +448,26 @@ export default class Console extends Tool {
 
     $inputBtns
       .on('click', c('.cancel'), () => this._hideInput())
-      .on('click', c('.execute'), () => {
-        const jsInput = $input.val().trim()
-        if (jsInput === '') return
-
-        logger.evaluate(jsInput)
-        $input.val('').get(0).blur()
-        this._hideInput()
-        this._evalWatches()
-      })
+      .on('click', c('.execute'), () => this._executeInput())
 
     $input.on('focusin', () => this._showInput())
+    $input.on('keydown', (e) => {
+      // licia wraps DOM events; keyboard fields live on the original event.
+      const event = e.origEvent
+      if (event.key === 'Escape') {
+        e.preventDefault()
+        this._hideInput()
+        return
+      }
+      if (
+        event.key !== 'Enter' ||
+        event.shiftKey ||
+        event.isComposing ||
+        event.keyCode === 229
+      ) return
+      e.preventDefault()
+      this._executeInput()
+    })
 
     logger.on('insert', (log) => {
       if (log.type === 'error') this._formatErrorLog(log)
@@ -760,6 +770,7 @@ export default class Console extends Tool {
     })
     this._$inputBtns.find(c('.cancel')).text(t('Cancel'))
     this._$inputBtns.find(c('.execute')).text(t('Execute'))
+    this._$input.attr('placeholder', t('Edit and run JavaScript'))
     this._$filterInput.attr('placeholder', t('filterPh'))
     this._$watchInput.attr('placeholder', t('watchPh'))
     this._renderWatch()
@@ -859,7 +870,15 @@ export default class Console extends Tool {
     this._$watchRows.html(rows)
     this._renderWatchValues()
   }
+  _executeInput() {
+    const jsInput = this._$input.val().trim()
+    if (jsInput === '') return
+    this._logger.evaluate(jsInput)
+    this._$input.val('').get(0).focus()
+    this._evalWatches()
+  }
   _hideInput() {
+    this._$input.get(0).blur()
     this._$inputContainer.rmClass(c('active'))
     this._$inputBtns.css('display', 'none')
   }

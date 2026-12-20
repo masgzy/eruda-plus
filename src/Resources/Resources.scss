@@ -35,13 +35,18 @@
   }
   .title {
     min-height: 32px;
-    padding: 7px 10px;
-    line-height: 18px;
+    padding: 6px 10px;
+    line-height: 19px;
     color: var(--primary);
     background: transparent;
     border-bottom: 1px solid var(--border);
     font-weight: 500;
+    transition: background-color $anim-duration, color $anim-duration;
     @include right-btn();
+    &:active {
+      color: var(--accent);
+      background: var(--highlight);
+    }
   }
   .link-list {
     font-size: $font-size-s;

@@ -20,6 +20,22 @@ describe('settings', function () {
     tool.switch(cfg, 'testSwitch', text)
   })
 
+  it('renders visibly distinct checkbox states', function () {
+    tool.switch(cfg, 'testSwitch', 'Test Switch')
+    const input = $tool.find('input[type="checkbox"]')[0]
+    input.checked = false
+    const unchecked = getComputedStyle(input)
+    const background = unchecked.backgroundColor
+    const border = unchecked.borderTopColor
+    expect(unchecked.borderTopStyle).toBe('solid')
+    expect(unchecked.borderTopWidth).not.toBe('0px')
+    input.checked = true
+    const checked = getComputedStyle(input)
+    expect(checked.backgroundColor).not.toBe(background)
+    expect(checked.borderTopColor).not.toBe(border)
+    expect(getComputedStyle(input, '::after').borderBottomWidth).toBe('2px')
+  })
+
   it('separator', function () {
     tool.separator()
   })

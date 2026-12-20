@@ -13,7 +13,7 @@ describe('console', function () {
   }
 
   beforeEach(function () {
-    eruda.show('console')
+    eruda.show().show('console')
     logger.clear(true)
   })
 
@@ -45,10 +45,61 @@ describe('console', function () {
   })
 
   describe('execute', function () {
+    let input = $tool.find('textarea')[0]
+
+    function key(options) {
+      const event = new KeyboardEvent(
+        'keydown',
+        Object.assign({ key: 'Enter', bubbles: true, cancelable: true }, options)
+      )
+      input.dispatchEvent(event)
+      return event
+    }
+
+    afterEach(function () {
+      tool._hideInput()
+      input.value = ''
+    })
+
     it('js', function () {
       $tool.find('textarea').val('1+2')
       $('.eruda-execute').click()
       expect($(log(1))).toContainText('3')
+    })
+
+    it('executes Enter and retains focus for the next command', function () {
+      input.focus()
+      spyOn(input, 'focus').and.callThrough()
+      input.value = '6 * 7'
+      expect(key().defaultPrevented).toBe(true)
+      expect($(log(1))).toContainText('42')
+      expect(input.value).toBe('')
+      expect(input.focus).toHaveBeenCalled()
+      expect(document.activeElement).toBe(input)
+    })
+
+    it('preserves Shift+Enter and IME composition', function () {
+      input.value = '1 + 2'
+      expect(key({ shiftKey: true }).defaultPrevented).toBe(false)
+      expect(key({ isComposing: true }).defaultPrevented).toBe(false)
+      expect(key({ keyCode: 229 }).defaultPrevented).toBe(false)
+      expect(logs()).toHaveLength(0)
+      expect(input.value).toBe('1 + 2')
+    })
+
+    it('does not evaluate blank commands', function () {
+      input.value = '  '
+      key()
+      expect(logs()).toHaveLength(0)
+    })
+
+    it('collapses the editor with Escape without erasing the draft', function () {
+      input.focus()
+      input.value = 'draft'
+      key({ key: 'Escape' })
+      expect($tool.find('.eruda-js-input')).not.toHaveClass('eruda-active')
+      expect(input.value).toBe('draft')
+      expect(logs()).toHaveLength(0)
     })
   })
 

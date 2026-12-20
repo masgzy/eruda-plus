@@ -4,7 +4,7 @@
 #elements {
   .elements {
     @include absolute();
-    padding-top: 40px;
+    padding-top: $toolbar-height;
     padding-bottom: 24px;
     font-size: 14px;
   }
@@ -53,7 +53,7 @@
   }
   .search-bar {
     @include absolute(100%, 30px);
-    top: 40px;
+    top: $toolbar-height;
     display: none;
     align-items: center;
     padding: 0 8px;
@@ -137,7 +137,7 @@
   .detail {
     @include absolute();
     z-index: 10;
-    padding-top: 40px;
+    padding-top: $toolbar-height;
     display: none;
     background: var(--background);
     .control {

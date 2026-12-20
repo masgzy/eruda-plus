@@ -3,6 +3,7 @@
 
 #settings {
   @include overflow-auto(y);
+  min-width: 0;
   .luna-setting {
     min-width: 0;
     color: var(--primary);
@@ -30,7 +31,7 @@
   .luna-setting-item-separator {
     border-color: var(--border);
   }
-  .luna-setting-item input,
+  .luna-setting-item input:not([type='checkbox']),
   .luna-setting-item select,
   .luna-setting-item button {
     font-family: $font-family;
