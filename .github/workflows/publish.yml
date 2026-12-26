@@ -71,7 +71,8 @@ jobs:
         run: |
           npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
           node - "$RUNNER_TEMP/pack.json" <<'NODE'
-          const [pack] = require(process.argv[2])
+          const manifest = require(process.argv[2])
+          const pack = Array.isArray(manifest) ? manifest[0] : manifest
           const pkg = require('./package.json')
           if (pack.version !== pkg.version || require('./dist/package.json').version !== pkg.version) {
             throw new Error('Inconsistent package versions')
