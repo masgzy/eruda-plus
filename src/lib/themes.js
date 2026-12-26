@@ -93,16 +93,15 @@ export function isDarkTheme(theme) {
 
 // prettier-ignore
 export default {
-  // Chrome DevTools "Light" palette (Material 3 tokens, see
-  // devtools-frontend front_end/design_system_tokens.css).
+  // Neutral mobile surfaces with blue selection accents.
   Light: createLightTheme({
-    darkerBackground: '#f1f4fa',
+    darkerBackground: '#f2f3f5',
     background: '#ffffff',
     foreground: '#1f1f1f',
     selectForeground: '#1f1f1f',
-    accent: '#0b57d0',
-    highlight: '#d3e3fd',
-    border: '#d5dae3',
+    accent: '#1264d9',
+    highlight: '#e5efff',
+    border: '#e8e9ec',
     primary: '#1f1f1f',
     contrast: '#f8f9fa',
     varColor: '#c80000',
@@ -124,15 +123,14 @@ export default {
     consoleErrorForeground: '#d93025',
     consoleErrorBorder: '#f6d5d5',
   }),
-  // Chrome DevTools "Dark" palette.
   Dark: createDarkTheme({
-    darkerBackground: '#292a2d',
-    background: '#202124',
+    darkerBackground: '#101012',
+    background: '#1c1c1e',
     foreground: '#e8eaed',
     selectForeground: '#e8eaed',
-    accent: '#8ab4f8',
-    highlight: '#004a77',
-    border: '#3c4043',
+    accent: '#79afff',
+    highlight: '#203858',
+    border: '#343437',
     primary: '#e8eaed',
     contrast: '#2b2c2f',
     varColor: '#7fb7ff',

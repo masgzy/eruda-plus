@@ -3,13 +3,15 @@
 
 #resources {
   @include overflow-auto(y);
-  padding: 0;
+  padding: 8px;
+  background: var(--darker-background);
   font-size: 14px;
   .section {
-    margin-bottom: 0;
+    margin-bottom: 10px;
+    border-radius: 16px;
+    background: var(--background);
     overflow: hidden;
     border: 0;
-    border-bottom: 1px solid var(--border);
     &.warn {
       border-left: 2px solid var(--console-warn-border);
       .title {
@@ -26,7 +28,6 @@
     &.session-storage,
     &.cookie {
       border: 0;
-      border-bottom: 1px solid var(--border);
       .title {
         border: 0;
         border-bottom: 1px solid var(--border);
@@ -34,8 +35,8 @@
     }
   }
   .title {
-    min-height: 32px;
-    padding: 6px 10px;
+    min-height: 40px;
+    padding: 10px 12px;
     line-height: 19px;
     color: var(--primary);
     background: transparent;
@@ -46,6 +47,44 @@
     &:active {
       color: var(--accent);
       background: var(--highlight);
+    }
+  }
+  .local-storage, .session-storage {
+    .luna-data-grid td, .luna-data-grid th {
+      font-size: 14px;
+      height: 34px;
+      line-height: 22px;
+      padding: 5px 10px;
+    }
+  }
+  .svg-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 8px;
+    padding: 10px;
+    li {
+      min-width: 0;
+      text-align: center;
+    }
+    img, button {
+      display: block;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: $font-size-s;
+    }
+    img {
+      object-fit: contain;
+      background: var(--darker-background);
+      height: 84px;
+      padding: 10px;
+    }
+    button {
+      color: var(--accent);
+      background: transparent;
+      height: 32px;
+      &:active { background: var(--highlight); }
     }
   }
   .link-list {

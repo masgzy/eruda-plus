@@ -1,15 +1,16 @@
 {
   "name": "eruda-plus",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Enhanced mobile web console: eruda with Chrome DevTools experience (bilingual UI, DevTools-style Network panel, block/rewrite/mock/throttle, HAR, Live Expressions and more)",
   "main": "dist/eruda.js",
+  "types": "./dist/eruda.d.ts",
   "browserslist": [
     "since 2015",
     "not dead"
   ],
   "scripts": {
     "ci": "npm run lint && npm run test && npm run build && npm run es5",
-    "build": "lsla shx rm -rf dist && webpack --config build/webpack.prod.js && webpack --config build/webpack.polyfill.js && node build/build && lsla shx cp README.md eruda.d.ts dist",
+    "build": "webpack --config build/webpack.prod.js && webpack --config build/webpack.polyfill.js && node build/build",
     "build:analyser": "webpack --config build/webpack.analyser.js",
     "dev": "webpack-dev-server --config build/webpack.dev.js --host 0.0.0.0",
     "test": "karma start",
@@ -92,13 +93,11 @@
     "raw-loader": "^4.0.2",
     "sass": "^1.77.6",
     "sass-loader": "^14.2.1",
+    "terser-webpack-plugin": "^5.6.1",
     "webpack": "^5.92.1",
     "webpack-bundle-analyzer": "^4.7.0",
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "^5.0.4"
-  },
-  "dependencies": {
-    "terser-webpack-plugin": "^5.6.1"
   },
   "funding": {
     "type": "individual",
@@ -106,7 +105,13 @@
   },
   "originalAuthor": "liriliri (https://github.com/liriliri/eruda)",
   "files": [
-    "dist",
+    "dist/eruda.js",
+    "dist/eruda.js.map",
+    "dist/eruda-polyfill.js",
+    "dist/eruda-network-plus.js",
+    "dist/eruda.d.ts",
+    "dist/package.json",
+    "dist/README.md",
     "patch",
     "eruda.d.ts",
     "README.md"

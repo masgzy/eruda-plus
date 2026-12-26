@@ -32,6 +32,8 @@ import {
 } from '../lib/util'
 import { absoluteUrl } from '../Network/util'
 
+const ALL_LEVELS = ['verbose', 'info', 'warning', 'error']
+
 export default class Console extends Tool {
   constructor({ name = 'console' } = {}) {
     super()
@@ -210,10 +212,12 @@ export default class Console extends Tool {
       c(`
       <div class="control">
         <span class="icon-clear clear-console"></span>
-        <span class="level active" data-level="all">${t('All')}</span>
-        <span class="level" data-level="info">${t('Info')}</span>
-        <span class="level" data-level="warning">${t('Warning')}</span>
-        <span class="level" data-level="error">${t('Error')}</span>
+        <div class="levels">
+          <button type="button" class="level active" data-level="all" aria-pressed="true">${t('All')}</button>
+          <button type="button" class="level" data-level="info" aria-pressed="false">${t('Info')}</button>
+          <button type="button" class="level" data-level="warning" aria-pressed="false">${t('Warning')}</button>
+          <button type="button" class="level" data-level="error" aria-pressed="false">${t('Error')}</button>
+        </div>
         <span class="filter-text"></span>
         <span class="icon-filter filter"></span>
         <span class="icon-copy icon-disabled copy"></span>
@@ -265,7 +269,6 @@ export default class Console extends Tool {
     let maxLogNum = cfg.get('maxLogNum')
     maxLogNum = maxLogNum === 'infinite' ? 0 : +maxLogNum
 
-    const $level = this._$control.find(c('.level'))
     const logger = new LunaConsole(this._$logs.get(0), {
       asyncRender: cfg.get('asyncRender'),
       maxNum: maxLogNum,
@@ -275,23 +278,23 @@ export default class Console extends Tool {
       lazyEvaluation: cfg.get('lazyEvaluation'),
     })
 
-    logger.on('optionChange', (name, val) => {
-      switch (name) {
-        case 'level':
-          $level.each(function () {
-            const $this = $(this)
-            const level = $this.data('level')
-            const isMatch = level === val || (level === 'all' && isArr(val))
-
-            $this[isMatch ? 'addClass' : 'rmClass'](c('active'))
-          })
-          break
-      }
+    logger.on('changeOption', (name, val) => {
+      if (name === 'level') this._syncLevels(val)
     })
 
     if (cfg.get('overrideConsole')) this.overrideConsole()
 
     this._logger = logger
+  }
+  _syncLevels(value) {
+    const levels = isArr(value) ? value : [value]
+    const all = ALL_LEVELS.every((level) => contain(levels, level))
+    this._$control.find(c('.level')).each(function () {
+      const level = this.getAttribute('data-level')
+      const selected = all ? level === 'all' : contain(levels, level)
+      this.classList.toggle(c('active'), selected)
+      this.setAttribute('aria-pressed', String(selected))
+    })
   }
   _exposeLogger() {
     const logger = this._logger
@@ -389,11 +392,8 @@ export default class Console extends Tool {
     $control
       .on('click', c('.clear-console'), () => logger.clear(true))
       .on('click', c('.level'), function () {
-        let level = $(this).data('level')
-        if (level === 'all') {
-          level = ['verbose', 'info', 'warning', 'error']
-        }
-        logger.setOption('level', level)
+        const level = this.getAttribute('data-level')
+        logger.setOption('level', level === 'all' ? ALL_LEVELS.slice() : [level])
       })
       .on('click', c('.filter'), () => {
         this._$filterRow.toggleClass(c('active'))
@@ -569,14 +569,15 @@ export default class Console extends Tool {
         if (msgText) {
           const link = document.createElement('span')
           link.className = c('error-link error-source')
-          link.textContent = `${m[1]}:${m[2] || '1'}`
+          const file = m[1].split(/[?#]/)[0].split('/').pop() || m[1]
+          link.textContent = `${file}:${m[2] || '1'}`
+          link.title = m[0]
           link.setAttribute('data-url', m[1])
           link.setAttribute('data-line', m[2] || '1')
           link.setAttribute('data-col', m[3] || '1')
           const br = msgText.querySelector('br')
           if (br && br.parentNode) {
             br.parentNode.insertBefore(link, br)
-            br.parentNode.insertBefore(document.createTextNode(' '), br)
           }
           const self = this
           link.onclick = (e) => {
@@ -597,7 +598,7 @@ export default class Console extends Tool {
     // For replaced stacks the first two lines are our own capture frames.
     const lines = stackStr.split('\n').slice(replaceStack ? 2 : 1)
     const html = map(lines, (line) => {
-      const escaped = escape(line)
+      const escaped = escape(trim(line))
       const m = line.match(ERROR_LOCATION_RE)
       if (!m) return escaped
       const url = m[1]
@@ -607,8 +608,8 @@ export default class Console extends Tool {
         ` data-col="${escape(m[3] || '1')}"`
       const linkHtml =
         `<span class="${c('error-link')}" ${attrs}>` +
-        `${escape(url)}:${escape(lineNum)}</span>`
-      const plainUrl = escape(url)
+        `${escape(m[0])}</span>`
+      const plainUrl = escape(m[0])
       const idx = escaped.indexOf(plainUrl)
       if (idx === -1) return escaped
       return (
@@ -650,7 +651,7 @@ export default class Console extends Tool {
       success: (data) => {
         const ext = (absolute.split('?')[0].match(/\.(\w+)$/) || [])[1] || 'js'
         const type = contain(['js', 'css', 'html'], ext) ? ext : 'raw'
-        sources.set(type, data)
+        sources.set(type, data, absolute)
         container.showTool('sources')
         this._highlightSourceLine(line)
       },
@@ -665,7 +666,7 @@ export default class Console extends Tool {
       // never see these rows — query from our own element's root instead.
       // Also avoid licia's $ here: it does not implement .filter().
       const root = this._$el && this._$el.get(0) ? this._$el.get(0).getRootNode() : document
-      const rows = root.querySelectorAll('.luna-text-viewer-table-row')
+      const rows = root.querySelectorAll('.eruda-sources .luna-text-viewer-table-row')
       if (!rows.length) return
       const target = String(line)
       let hit = null

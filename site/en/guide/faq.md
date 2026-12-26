@@ -48,7 +48,7 @@ On minified production builds the numbers refer to the bundled artifact. If sour
 
 **What does the npm package contain?**
 
-`dist/eruda.js` (full build), `dist/eruda-network-plus.js` (network-only plugin), type declarations and the README. Releases go through npm's OIDC trusted publishing; every release tag triggers the automated publish workflow.
+The package includes `dist/eruda.js` (full build), `dist/eruda-network-plus.js` (standalone network plugin), type declarations and the README. Push a `v`-prefixed tag matching the package version or run the workflow manually to trigger OIDC trusted publishing.
 
 **How do I disable the console in production?**
 

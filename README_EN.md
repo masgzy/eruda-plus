@@ -58,14 +58,7 @@ Live Expressions, DOM search and more…
 ### CDN (recommended)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>eruda.init();</script>
-```
-
-Use the enhanced build from this repository:
-
-```html
-<script src="https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.1.0/dist/eruda.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/eruda-plus/dist/eruda.js"></script>
 <script>eruda.init();</script>
 ```
 
@@ -77,7 +70,7 @@ Don't want to replace the whole eruda? Plug in the standalone plugin on top of o
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script src="https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.1.0/dist/eruda-network-plus.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/eruda-plus/dist/eruda-network-plus.js"></script>
 <script>
   eruda.init();
   eruda.remove('network');
@@ -87,10 +80,10 @@ Don't want to replace the whole eruda? Plug in the standalone plugin on top of o
 
 ### npm
 
-> The npm package is coming soon. Please use the CDN options above for now.
+See [published versions on npm](https://www.npmjs.com/package/eruda-plus).
 
 ```bash
-npm install eruda-plus   # not published yet, stay tuned
+npm install eruda-plus
 ```
 
 ```js
@@ -170,7 +163,7 @@ Try it online: <https://eruda.cc.cd>
 
 ## 🗺️ Roadmap
 
-- [ ] Publish to the npm registry (GitHub + jsdelivr work today)
+- [x] Publish to the npm registry
 - [ ] Enhanced WebSocket / SSE capture
 - [ ] More locales (日本語 / Español …)
 - [ ] Request diff view

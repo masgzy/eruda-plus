@@ -11,6 +11,11 @@ import emitter from '../lib/emitter'
 import { t } from '../lib/i18n'
 import { safeStorage, classPrefix as c } from '../lib/util'
 
+const gridHeight = (scale = 1) => ({
+  minHeight: 128 * scale,
+  maxHeight: 384 * scale,
+})
+
 export default class Storage {
   constructor($container, devtools, resources, type) {
     this._type = type
@@ -23,8 +28,7 @@ export default class Storage {
     this._initTpl()
     this._dataGrid = new LunaDataGrid(this._$dataGrid.get(0), {
       columns: this._gridColumns(),
-      minHeight: 60,
-      maxHeight: 223,
+      ...gridHeight(),
     })
     emitter.on(emitter.I18N, this._onI18n)
 
@@ -32,8 +36,8 @@ export default class Storage {
   }
   _gridColumns() {
     return [
-      { id: 'key', title: t('Key'), weight: 30 },
-      { id: 'value', title: t('Value'), weight: 90 },
+      { id: 'key', title: t('Key'), weight: 38 },
+      { id: 'value', title: t('Value'), weight: 62 },
     ]
   }
   _onI18n = () => {
@@ -156,10 +160,7 @@ export default class Storage {
       : sessionStorage.getItem(key)
   }
   _updateGridHeight = (scale) => {
-    this._dataGrid.setOption({
-      minHeight: 60 * scale,
-      maxHeight: 223 * scale,
-    })
+    this._dataGrid.setOption(gridHeight(scale))
   }
   _bindEvent() {
     const type = this._type

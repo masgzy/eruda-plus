@@ -2,7 +2,7 @@
 @use '../style/mixin' as *;
 
 #console {
-  padding-top: $toolbar-height;
+  padding-top: 0;
   padding-bottom: 0;
   width: 100%;
   height: 100%;
@@ -14,47 +14,190 @@
   .logs-container {
     flex: 1;
     min-height: 0;
+    background: var(--darker-background);
+    // Luna measures offscreen rows too. Keep spacing inside the measured box.
+    .luna-console-log-container {
+      padding: 6px 8px 0;
+      background: transparent;
+      .luna-console-log-item {
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--background);
+        color: var(--foreground);
+        font: 14px/1.5 $font-family;
+        .luna-console-log-content-wrapper { min-width: 0; }
+        .luna-console-log-content {
+          margin: 0;
+          padding: 0;
+          line-height: 24px;
+        }
+        .luna-console-count-container {
+          flex: none;
+          margin: 0 9px 0 0;
+        }
+        .luna-console-count {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0 5px;
+          min-width: 24px;
+          height: 24px;
+          font: 600 12px/1 $font-family;
+          font-variant-numeric: tabular-nums;
+          background: var(--highlight);
+          color: var(--accent);
+          border-radius: 12px;
+        }
+        &.luna-console-info::before,
+        &.luna-console-warn > .luna-console-icon-container,
+        &.luna-console-error > .luna-console-icon-container {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex: 0 0 24px;
+          height: 24px;
+          padding: 0;
+          border-radius: 50%;
+          margin: 0 9px 0 0;
+          .luna-console-icon { font-size: 15px; line-height: 1; }
+        }
+        // Keep both layers after Luna's indentation, before the count and text.
+        &.luna-console-info > .luna-console-nesting-level {
+          order: -2;
+        }
+        &.luna-console-info::before {
+          content: '';
+          order: -1;
+          margin-right: 0;
+          background: var(--highlight);
+        }
+        &.luna-console-info::after {
+          content: '';
+          order: -1;
+          flex: 0 0 24px;
+          height: 24px;
+          margin: 0 9px 0 -24px;
+          pointer-events: none;
+          // Miuix InfoFill, converted to SVG at default weight (see LICENSE.miuix).
+          $info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='165 165 1000 1000'%3E%3Cpath d='M1164 664Q1164 529 1097 414Q1030 299 915.5 232Q801 165 665 165Q529 165 414.5 232Q300 299 233 414Q166 529 166 664Q166 800 233 914.5Q300 1029 414.5 1096.5Q529 1164 665 1164Q801 1164 915.5 1096.5Q1030 1029 1097 914.5Q1164 800 1164 664ZM656 534L675 534Q685 534 691.5 541Q698 548 698 558L698 914Q698 924 691.5 931Q685 938 675 938L656 938Q646 938 639 931Q632 924 632 914L632 558Q632 548 639 541Q646 534 656 534ZM712 427Q712 447 698.5 461Q685 475 665 475Q645 475 631 461Q617 447 617 427Q617 408 631 394Q645 380 665 380Q685 380 698.5 393.5Q712 407 712 427Z'/%3E%3C/svg%3E");
+          background: var(--accent);
+          -webkit-mask: $info center / 14px 14px no-repeat;
+          mask: $info center / 14px 14px no-repeat;
+        }
+        &.luna-console-group > .luna-console-icon-container {
+          display: grid;
+          place-items: center;
+          flex: 0 0 24px;
+          height: 24px;
+          padding: 0;
+          margin: 0 9px 0 0;
+          border-radius: 50%;
+          background: var(--darker-background);
+        }
+        &.luna-console-warn > .luna-console-icon-container {
+          background: var(--console-warn-background);
+          .luna-console-icon { color: var(--console-warn-foreground); }
+        }
+        &.luna-console-error > .luna-console-icon-container {
+          background: var(--console-error-background);
+          .luna-console-icon { color: var(--console-error-foreground); }
+        }
+        .error-source {
+          display: block;
+          width: fit-content;
+          max-width: 100%;
+          margin-top: 5px;
+          padding: 2px 9px;
+          border-radius: 12px;
+          background: var(--highlight);
+          font-size: 12px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          & + br { display: none; }
+        }
+        .error-link { cursor: pointer; color: var(--accent); }
+        .luna-console-stack {
+          margin-top: 8px;
+          padding: 8px 10px;
+          border-radius: 11px;
+          background: var(--darker-background);
+          font: 12px/1.65 $font-family-mono;
+          color: var(--text-color);
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+      }
+      &.luna-console-selected .luna-console-log-item {
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+      }
+    }
   }
   .control {
-    padding: 0 82px 0 28px;
-    line-height: $toolbar-height;
-    @include control();
-    .icon-clear {
-      padding-right: 0px;
-      left: 0;
+    display: flex;
+    align-items: center;
+    flex: none;
+    padding: 6px 4px;
+    color: var(--text-color);
+    > span:not(.filter-text) {
+      display: grid;
+      place-items: center;
+      flex: 0 0 30px;
+      height: 32px;
+      font-size: 17px;
+      cursor: pointer;
+      border-radius: 12px;
+      &:active { background: var(--highlight); }
     }
-    .icon-copy {
-      right: 0;
-    }
-    .icon-filter {
-      right: 23px;
+    .levels {
+      display: flex;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
+      background: var(--darker-background);
+      border-radius: 16px;
+      padding: 3px;
     }
     .level {
       cursor: pointer;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      background: transparent;
+      border-radius: 14px;
+      color: inherit;
+      font-family: $font-family;
       font-size: $font-size-s;
-      height: 20px;
-      display: inline-block;
-      margin: 0 2px;
-      padding: 0 4px;
-      line-height: 20px;
+      height: 28px;
+      padding: 0 8px;
+      line-height: 1.25;
       transition: background-color $anim-duration, color $anim-duration;
       &.active {
-        background: var(--highlight);
-        color: var(--select-foreground);
+        background: var(--background);
+        color: var(--accent);
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0,0,0,.09);
       }
     }
     .filter-text {
       white-space: nowrap;
-      position: absolute;
+      flex: 1 1 0;
+      min-width: 0;
+      text-indent: 6px;
       line-height: 20px;
-      max-width: 60px;
       overflow: hidden;
-      right: 78px;
       font-size: $font-size;
       text-overflow: ellipsis;
     }
-    .icon-eye {
-      right: 46px;
+    @media (max-width: 370px) {
+      .level { padding: 0 5px; }
+      > span:not(.filter-text) { flex-basis: 27px; }
     }
   }
   .filter-row {

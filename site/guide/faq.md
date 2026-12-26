@@ -48,7 +48,7 @@ eruda-plus 会把自己的样式注入 document，个别站点存在极端的 CS
 
 **npm 包里包含什么？**
 
-包内包含 `dist/eruda.js`（完整版）、`dist/eruda-network-plus.js`（仅网络增强插件）、类型声明与 README。通过 `npm publish` 的 OIDC 可信发布通道发布，每次 GitHub Release tag 会触发自动发布流程。
+包内包含 `dist/eruda.js`（完整版）、`dist/eruda-network-plus.js`（独立网络插件）、类型声明与 README。推送与包版本一致的 `v` 前缀标签会触发 OIDC 可信发布，也可手动运行发布流程。
 
 **如何在生产环境彻底关闭调试台？**
 

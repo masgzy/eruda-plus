@@ -13,7 +13,8 @@
   padding-top: $tab-height !important;
   opacity: 0;
   transition: opacity $anim-duration;
-  border-top: 0;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -3px 18px rgba(0,0,0,.09);
   .resizer {
     position: absolute;
     width: 100%;
@@ -24,12 +25,15 @@
     z-index: 120;
   }
   .tab {
+    border-radius: 20px 20px 0 0;
+    overflow: hidden;
     height: $tab-height;
     background: var(--background);
     border-bottom: 1px solid var(--border);
     .luna-tab-tabs-container {
       display: flex;
-      align-items: stretch;
+      align-items: center;
+      padding: 0 6px;
       height: $tab-height;
       min-width: 0;
       overflow-x: auto;
@@ -41,26 +45,27 @@
       }
     }
     .luna-tab-item {
-      height: $tab-height;
-      padding: 0 11px;
+      height: 32px;
+      border-radius: 16px;
+      padding: 0 13px;
+      flex: none;
       color: var(--text-color);
-      font-size: $font-size-s;
-      line-height: $tab-height;
+      font-size: 14px;
+      line-height: 32px;
       background: transparent;
       box-shadow: none;
       &.luna-tab-selected {
         color: var(--accent);
-        background: transparent;
+        background: var(--highlight);
         font-weight: 600;
       }
-      &:hover {
+      &:not(.luna-tab-selected):hover {
         color: var(--foreground);
         background: var(--highlight);
       }
     }
     .luna-tab-slider {
-      height: 2px;
-      background: var(--accent);
+      display: none;
     }
   }
   .tools {

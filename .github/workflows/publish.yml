@@ -47,6 +47,19 @@ jobs:
       - name: Upgrade npm for OIDC trusted publishing
         run: npm install -g npm@latest
 
+      - name: Check release version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json (expected v$version)"
+            exit 1
+          fi
+          case "$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/eruda-plus/$version")" in
+            404) ;;
+            200) echo "::error::eruda-plus@$version already exists on npm"; exit 1 ;;
+            *) echo "::error::Cannot verify version on npm"; exit 1 ;;
+          esac
+
       - name: Install dependencies
         # No lockfile is committed for the library itself, so install.
         run: npm install --no-audit --no-fund
@@ -56,8 +69,19 @@ jobs:
 
       - name: Check publish contents
         run: |
-          npm pack --dry-run
-          test -f dist/eruda.js || { echo "dist/eruda.js missing"; exit 1; }
+          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
+          node - "$RUNNER_TEMP/pack.json" <<'NODE'
+          const [pack] = require(process.argv[2])
+          const pkg = require('./package.json')
+          if (pack.version !== pkg.version || require('./dist/package.json').version !== pkg.version) {
+            throw new Error('Inconsistent package versions')
+          }
+          for (const path of [pkg.main, pkg.types.slice(2), 'dist/eruda-network-plus.js', 'dist/eruda-polyfill.js']) {
+            if (!pack.files.some(file => file.path === path && file.size > 0)) {
+              throw new Error(`Missing or empty package file: ${path}`)
+            }
+          }
+          NODE
 
       - name: Publish (OIDC, no token)
         run: npm publish --provenance --access public
