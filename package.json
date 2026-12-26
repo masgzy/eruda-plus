@@ -1,6 +1,6 @@
 {
   "name": "eruda-plus",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Enhanced mobile web console: eruda with Chrome DevTools experience (bilingual UI, DevTools-style Network panel, block/rewrite/mock/throttle, HAR, Live Expressions and more)",
   "main": "dist/eruda.js",
   "types": "./dist/eruda.d.ts",
