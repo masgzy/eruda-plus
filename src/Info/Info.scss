@@ -3,20 +3,23 @@
 
 #info {
   @include overflow-auto(y);
+  padding: 8px;
+  background: var(--darker-background);
   li {
-    margin: 0;
+    margin: 0 0 8px;
     border: 0;
-    border-bottom: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--background);
     .title,
     .content {
       padding: 8px 12px;
     }
     .title {
       position: relative;
-      min-height: 32px;
+      min-height: 40px;
       display: flex;
       align-items: center;
-      padding-right: 36px;
+      padding-right: 44px;
       color: var(--text-color);
       background: transparent;
       font-weight: 600;
@@ -24,15 +27,22 @@
       letter-spacing: 0.02em;
       .icon-copy {
         position: absolute;
-        right: 12px;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        font-size: 16px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--text-color);
         cursor: pointer;
-        opacity: 0.65;
+        opacity: 0.85;
         transition: color $anim-duration, opacity $anim-duration;
         &:hover,
         &:active {
+          background: var(--highlight);
           color: var(--accent);
           opacity: 1;
         }
@@ -40,6 +50,8 @@
     }
     .content {
       margin: 0;
+      padding: 0 12px 12px;
+      line-height: 1.5;
       user-select: text;
       color: var(--foreground);
       font-size: $font-size-s;

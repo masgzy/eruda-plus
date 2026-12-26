@@ -54,14 +54,7 @@
 ### CDN（推荐）
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>eruda.init();</script>
-```
-
-使用增强版（本仓库构建产物，含全部增强功能）：
-
-```html
-<script src="https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.1.0/dist/eruda.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/eruda-plus/dist/eruda.js"></script>
 <script>eruda.init();</script>
 ```
 
@@ -73,7 +66,7 @@
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script src="https://cdn.jsdelivr.net/gh/masgzy/eruda-plus@0.1.0/dist/eruda-network-plus.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/eruda-plus/dist/eruda-network-plus.js"></script>
 <script>
   eruda.init();
   eruda.remove('network');
@@ -83,10 +76,10 @@
 
 ### npm
 
-> npm 包将于近期发布，当前请优先使用上方 CDN 方式。
+查看 [npm 上的已发布版本](https://www.npmjs.com/package/eruda-plus)。
 
 ```bash
-npm install eruda-plus   # 暂未发布，敬请期待
+npm install eruda-plus
 ```
 
 ```js
@@ -170,7 +163,7 @@ node demo/server.js   # 无需安装依赖
 
 ## 🗺️ 路线图
 
-- [ ] 发布到 npm registry（当前可通过 GitHub + jsdelivr 使用）
+- [x] 发布到 npm registry
 - [ ] WebSocket / SSE 请求捕获增强
 - [ ] 更多语言包（日本語 / Español …）
 - [ ] 请求对比 Diff 视图

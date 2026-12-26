@@ -72,36 +72,6 @@ $network-content-top: calc(
       outline: none;
     }
 
-    // Custom mask icons (SVG data URI), colored via currentColor.
-    .icon-har,
-    .icon-import,
-    .icon-rules {
-      &:before {
-        content: '';
-        display: block;
-        width: 15px;
-        height: 15px;
-        background-color: currentColor;
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-position: center;
-        mask-position: center;
-        -webkit-mask-size: contain;
-        mask-size: contain;
-      }
-    }
-    .icon-har:before {
-      -webkit-mask-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M12 3v11" /%3E%3Cpath d="M7 9l5 5 5-5" /%3E%3Cpath d="M4 20h16" /%3E%3C/svg%3E');
-      mask-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M12 3v11" /%3E%3Cpath d="M7 9l5 5 5-5" /%3E%3Cpath d="M4 20h16" /%3E%3C/svg%3E');
-    }
-    .icon-import:before {
-      -webkit-mask-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M12 14V3" /%3E%3Cpath d="M7 8l5-5 5 5" /%3E%3Cpath d="M4 20h16" /%3E%3C/svg%3E');
-      mask-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M12 14V3" /%3E%3Cpath d="M7 8l5-5 5 5" /%3E%3Cpath d="M4 20h16" /%3E%3C/svg%3E');
-    }
-    .icon-rules:before {
-      -webkit-mask-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"%3E%3Cpath d="M4 6h16M4 12h16M4 18h16" /%3E%3Ccircle cx="9" cy="6" r="2" fill="black" stroke="none" /%3E%3Ccircle cx="15" cy="12" r="2" fill="black" stroke="none" /%3E%3Ccircle cx="8" cy="18" r="2" fill="black" stroke="none" /%3E%3C/svg%3E');
-      mask-image: url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"%3E%3Cpath d="M4 6h16M4 12h16M4 18h16" /%3E%3Ccircle cx="9" cy="6" r="2" fill="black" stroke="none" /%3E%3Ccircle cx="15" cy="12" r="2" fill="black" stroke="none" /%3E%3Ccircle cx="8" cy="18" r="2" fill="black" stroke="none" /%3E%3C/svg%3E');
-    }
   }
   .file-input {
     display: none;
@@ -206,13 +176,13 @@ $network-content-top: calc(
     background: var(--darker-background);
     border-bottom: 1px solid var(--border);
     z-index: 5;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
     .stat {
-      margin-right: 12px;
+      margin-right: 6px;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 1;
-      min-width: 0;
+      flex: none;
     }
     .stat-total,
     .stat-failed {
@@ -231,8 +201,8 @@ $network-content-top: calc(
     }
     .filter-text {
       white-space: nowrap;
-      position: absolute;
-      right: 10px;
+      margin-left: auto;
+      flex: none;
       line-height: 26px;
       max-width: 70px;
       overflow: hidden;
@@ -1169,6 +1139,11 @@ $network-content-top: calc(
       }
       .filter-bar .search {
         width: 100px;
+      }
+      .stats-bar {
+        padding: 0 6px;
+        font-size: 11px;
+        .stat { padding: 1px 5px; margin-right: 4px; }
       }
     }
   }

@@ -97,27 +97,6 @@
       background: var(--console-error-background);
       color: var(--console-error-foreground);
       border-color: var(--console-error-border);
-      .luna-console-count {
-        background: var(--console-error-foreground);
-      }
-      // DevTools-style expanded stack trace: monospaced, slightly
-      // smaller, indented under the message.
-      .luna-console-stack {
-        margin-top: 4px;
-        font-family: $font-family-mono;
-        font-size: 11px;
-        line-height: 1.6;
-        opacity: 0.9;
-        word-break: break-all;
-      }
-      .eruda-error-link {
-        color: var(--link-color) !important;
-        text-decoration: underline;
-        cursor: pointer;
-        &.eruda-error-source {
-          opacity: 0.75;
-        }
-      }
     }
     .luna-console-code {
       @include luna-console-highlight();
@@ -184,11 +163,10 @@
   }
 
   .luna-notification-item {
-    // Chrome DevTools snackbar: dark pill, white text, bottom-left.
     background: #3c4043;
     color: #e8eaed;
     border: none;
-    border-radius: 4px;
+    border-radius: 20px;
     padding: 10px 16px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     font-size: $font-size;
@@ -578,18 +556,11 @@
     text-align: left;
   }
 
-  // Flat DevTools-style dialog.
   .luna-modal-body {
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
     border: 0;
-    border-radius: 6px;
+    border-radius: 22px;
     overflow: hidden;
-  }
-
-  .luna-notification-item {
-    border-radius: 4px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    font-size: $font-size;
   }
 
   .luna-text-viewer-line-number {

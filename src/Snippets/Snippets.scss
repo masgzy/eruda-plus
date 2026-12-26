@@ -3,41 +3,49 @@
 
 #snippets {
   @include overflow-auto(y);
-  padding: 0;
+  padding: 8px;
+  background: var(--darker-background);
   .section {
-    margin: 0;
+    position: relative;
+    margin: 0 0 8px;
     border: 0;
-    border-bottom: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--background);
+    padding: 10px 52px 10px 12px;
     cursor: pointer;
     &:hover,
     &:active {
       .name {
         color: var(--accent);
-        background: var(--highlight);
       }
     }
     .name {
-      min-height: 32px;
-      padding: 7px 10px;
+      padding: 0;
       line-height: 18px;
       color: var(--primary);
       background: transparent;
       transition: background-color $anim-duration;
       font-weight: 500;
       .btn {
-        margin-left: 10px;
-        float: right;
-        text-align: center;
-        width: 18px;
-        height: 18px;
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--highlight);
+        color: var(--accent);
         font-size: $font-size-s;
       }
     }
     .description {
       font-size: $font-size-s;
       line-height: 18px;
-      color: var(--foreground);
-      padding: 6px 10px 8px;
+      color: var(--text-color);
+      padding: 4px 0 0;
       transition: background-color $anim-duration;
     }
   }

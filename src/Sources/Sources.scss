@@ -5,15 +5,89 @@
   font-size: 0;
   @include overflow-auto(y);
   color: var(--foreground);
-  .code-wrapper,
-  .raw-wrapper {
-    @include overflow-auto(x);
-    width: 100%;
-    min-height: 100%;
+  .editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-size: $font-size;
+    background: var(--darker-background);
+  }
+  .editor-bar, .editor-status {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .file-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 600 $font-size $font-family-mono;
+    &::before {
+      content: '</>';
+      margin-right: 8px;
+      color: var(--accent);
+    }
+  }
+  .editor-bar button {
+    flex: none;
+    border: none;
+    font: inherit;
+    color: var(--foreground);
+    background: var(--background);
+    padding: 0 12px;
+    height: 32px;
+    border-radius: 16px;
+    cursor: pointer;
+    &[aria-pressed='true'], &:active {
+      background: var(--highlight);
+      color: var(--accent);
+    }
+  }
+  .editor-status {
+    padding-right: 58px;
+    font-size: $font-size-s;
+    gap: 12px;
+    span:first-child { color: var(--accent); font-weight: 600; }
+    span:last-child { margin-left: auto; }
+  }
+  .viewport {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--background);
+    border-radius: 12px;
+    .luna-text-viewer {
+      font-family: $font-family-mono;
+      font-size: 14px;
+      line-height: 1.65;
+      padding: 8px 0;
+      border: none;
+      overflow: visible;
+    }
+    .luna-text-viewer-copy { display: none; }
+    .luna-text-viewer-text { font: inherit; tab-size: 2; }
+    .luna-text-viewer-line-number {
+      position: sticky;
+      left: 0;
+      background: var(--darker-background);
+      color: var(--text-color);
+      padding: 0 10px !important;
+    }
+    .luna-text-viewer-table-row:active .luna-text-viewer-line-text {
+      background: var(--highlight);
+    }
+    &.nowrap .luna-text-viewer {
+      width: max-content;
+      min-width: 100%;
+      .luna-text-viewer-text { white-space: pre; }
+    }
   }
   .raw,
   .code {
-    height: 100%;
     .keyword {
       color: var(--keyword-color);
     }

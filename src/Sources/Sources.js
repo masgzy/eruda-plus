@@ -2,6 +2,7 @@ import Tool from '../DevTools/Tool'
 import LunaObjectViewer from 'luna-object-viewer'
 import Settings from '../Settings/Settings'
 import ajax from 'licia/ajax'
+import copy from 'licia/copy'
 import each from 'licia/each'
 import isStr from 'licia/isStr'
 import escape from 'licia/escape'
@@ -22,6 +23,7 @@ export default class Sources extends Tool {
 
     this.name = 'sources'
     this._showLineNum = true
+    this._wrap = true
   }
   init($el, container) {
     super.init($el)
@@ -33,13 +35,17 @@ export default class Sources extends Tool {
     emitter.on(emitter.I18N, this._onI18n)
   }
   destroy() {
+    this._disposed = true
+    if (this._viewer) this._viewer.destroy()
     emitter.off(emitter.I18N, this._onI18n)
     super.destroy()
 
     evalCss.remove(this._style)
     this._rmCfg()
   }
-  set(type, val) {
+  set(type, val, url) {
+    const request = (this._request = {})
+    this._isFetchingData = false
     if (type === 'img') {
       this._isFetchingData = true
 
@@ -48,6 +54,7 @@ export default class Sources extends Tool {
       const self = this
 
       img.onload = function () {
+        if (self._disposed || self._request !== request) return
         self._isFetchingData = false
         self._data = {
           type: 'img',
@@ -61,6 +68,7 @@ export default class Sources extends Tool {
         self._render()
       }
       img.onerror = function () {
+        if (self._request !== request) return
         self._isFetchingData = false
       }
 
@@ -69,7 +77,7 @@ export default class Sources extends Tool {
       return
     }
 
-    this._data = { type, val }
+    this._data = { type, val, url }
 
     this._render()
 
@@ -85,10 +93,11 @@ export default class Sources extends Tool {
     return this
   }
   _renderDef() {
-    if (this._html) {
+    if (typeof this._html === 'string') {
       this._data = {
         type: 'html',
         val: this._html,
+        url: location.href,
       }
 
       return this._render()
@@ -103,7 +112,9 @@ export default class Sources extends Tool {
       error: () => (this._html = t('Sorry, unable to fetch source code:(')),
       complete: () => {
         this._isGettingHtml = false
-        this._renderDef()
+        if (!this._disposed && !this._data && !this._isFetchingData && this.active) {
+          this._renderDef()
+        }
       },
       dataType: 'raw',
     })
@@ -157,13 +168,12 @@ export default class Sources extends Tool {
       case 'html':
       case 'js':
       case 'css':
+      case 'raw':
         return this._renderCode()
       case 'img':
         return this._renderImg()
       case 'object':
         return this._renderObj()
-      case 'raw':
-        return this._renderRaw()
       case 'iframe':
         return this._renderIframe()
     }
@@ -172,7 +182,7 @@ export default class Sources extends Tool {
     const { width, height, src } = this._data.val
 
     this._renderHtml(`<div class="${c('image')}">
-      <div class="${c('breadcrumb')}">${escape(src)}</div>
+      <div class="${c('breadcrumb')}">${escape(truncate(src, 200))}</div>
       <div class="${c('img-container')}" data-exclude="true">
         <img src="${escape(src)}">
       </div>
@@ -181,21 +191,55 @@ export default class Sources extends Tool {
   }
   _renderCode() {
     const data = this._data
-
+    const raw = data.type === 'raw'
+    const ext = raw ? 'txt' : data.type
+    const name = (data.url || '').split(/[?#]/)[0].split('/').pop() ||
+      (data.type === 'html' ? 'index.html' : `source.${ext}`)
+    const source = String(data.val == null ? '' : data.val)
+    const len = source.length
+    const preview = len > MAX_RAW_LEN ? truncate(source, MAX_RAW_LEN) : source
+    const lines = preview.split('\n').length
+    const status = len > MAX_RAW_LEN ? t('Preview truncated') : t('Read only')
     this._renderHtml(
-      `<div class="${c('code')}" data-type="${data.type}"></div>`,
+      `<div class="${c('editor')}">
+        <div class="${c('editor-bar')}">
+          <span class="${c('file-name')}">${escape(name)}</span>
+          <button type="button" class="${c('wrap')}" aria-pressed="${this._wrap}">${t('Wrap')}</button>
+          <button type="button" class="${c('copy-source')}">${t('copy')}</button>
+        </div>
+        <div class="${c('viewport')}">
+          <div class="${c(raw ? 'raw' : 'code')}" data-type="${data.type}"></div>
+        </div>
+        <div class="${c('editor-status')}">
+          <span>${ext.toUpperCase()}</span><span>${t('Lines')}: ${lines}</span><span>${status}</span>
+        </div>
+      </div>`,
       false
     )
-
-    let code = data.val
-    const len = data.val.length
-
-    if (len > MAX_RAW_LEN) {
-      code = truncate(code, MAX_RAW_LEN)
+    const root = this._$el.get(0)
+    const wrap = root.querySelector(c('.wrap'))
+    const viewport = root.querySelector(c('.viewport'))
+    const syncWrap = () => {
+      viewport.classList.toggle(c('nowrap'), !this._wrap)
+      wrap.setAttribute('aria-pressed', String(this._wrap))
     }
+    syncWrap()
+    wrap.onclick = () => {
+      this._wrap = !this._wrap
+      syncWrap()
+    }
+    root.querySelector(c('.copy-source')).onclick = () => {
+      try {
+        if (copy(source) === false) return this._container.notify(t('copyFailed'))
+        this._container.notify(t('Copied'), { icon: 'success' })
+      } catch {
+        this._container.notify(t('copyFailed'))
+      }
+    }
+    let code = preview
 
     // If source code too big, don't process it.
-    if (len < MAX_BEAUTIFY_LEN) {
+    if (!raw && len < MAX_BEAUTIFY_LEN) {
       code = highlight(code, data.type, {
         comment: '',
         string: '',
@@ -210,12 +254,11 @@ export default class Sources extends Tool {
       code = escape(code)
     }
 
-    const container = this._$el.find(c('.code')).get(0)
-    new LunaTextViewer(container, {
+    this._viewer = new LunaTextViewer(viewport.firstElementChild, {
       text: code,
       escape: false,
       wrapLongLines: true,
-      showLineNumbers: data.val.split('\n').length <= MAX_LINE_NUMS && this._showLineNum,
+      showLineNumbers: lines <= MAX_LINE_NUMS && this._showLineNum,
     })
   }
   _renderObj() {
@@ -242,32 +285,13 @@ export default class Sources extends Tool {
     )
     objViewer.set(val)
   }
-  _renderRaw() {
-    const data = this._data
-
-    this._renderHtml(`<div class="${c('raw-wrapper')}">
-      <div class="${c('raw')}"></div>
-    </div>`)
-
-    let val = data.val
-    const container = this._$el.find(c('.raw')).get(0)
-    if (val.length > MAX_RAW_LEN) {
-      val = truncate(val, MAX_RAW_LEN)
-    }
-
-    new LunaTextViewer(container, {
-      text: val,
-      wrapLongLines: true,
-      // Threshold by line count, not characters: minified bundles are two
-      // very long lines but still need line numbers for stack highlighting.
-      showLineNumbers: val.split('\n').length <= MAX_LINE_NUMS && this._showLineNum,
-    })
-  }
   _renderIframe() {
     this._renderHtml(`<iframe src="${escape(this._data.val)}"></iframe>`)
   }
   _renderHtml(html, cache = true) {
     if (cache && html === this._lastHtml) return
+    if (this._viewer) this._viewer.destroy()
+    this._viewer = null
     this._lastHtml = html
     this._$el.html(html)
     // Need setTimeout to make it work

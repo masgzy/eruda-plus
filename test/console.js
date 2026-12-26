@@ -28,6 +28,17 @@ describe('console', function () {
   })
 
   describe('ui', function () {
+    it('keeps one clickable location per frame and a compact source label', function () {
+      const err = new Error('Profile')
+      err.stack = 'Error: Profile\n    at load (https://example.org/app.js:12:3)'
+      tool.error(err)
+      const source = log(0).querySelector('.eruda-error-source')
+      expect(source.textContent).toBe('app.js:12')
+      expect(source.dataset.url).toBe('https://example.org/app.js')
+      expect(log(0).querySelector('.luna-console-stack').textContent.trim())
+        .toBe('at load (https://example.org/app.js:12:3)')
+    })
+
     it('clear', function () {
       tool.log('test')
       $('.eruda-clear-console').click()
@@ -40,7 +51,15 @@ describe('console', function () {
       expect(logs()).toHaveLength(2)
       $('.eruda-level[data-level="warning"]').click()
       expect(logs()).toHaveLength(1)
+      const selected = () => $tool.find('.eruda-level.eruda-active')
+      expect(selected().attr('data-level')).toBe('warning')
+      $('.eruda-level[data-level="error"]').click()
+      expect(selected().length).toBe(1)
+      expect(selected().attr('data-level')).toBe('error')
+      expect(logs()).toHaveLength(0)
       $('.eruda-level[data-level="all"]').click()
+      expect(selected().attr('data-level')).toBe('all')
+      expect(logs()).toHaveLength(2)
     })
   })
 

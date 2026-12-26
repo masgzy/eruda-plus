@@ -18,6 +18,8 @@ import emitter from '../lib/emitter'
 import { t } from '../lib/i18n'
 import Storage from './Storage'
 import Cookie from './Cookie'
+import copy from 'licia/copy'
+import collectSvg from './svg'
 import { setState, getState } from './util'
 
 export default class Resources extends Tool {
@@ -63,6 +65,7 @@ export default class Resources extends Tool {
     return this.refreshLocalStorage()
       .refreshSessionStorage()
       .refreshCookie()
+      .refreshSvg()
       .refreshScript()
       .refreshStylesheet()
       .refreshIframe()
@@ -204,6 +207,21 @@ export default class Resources extends Tool {
 
     return this
   }
+  refreshSvg() {
+    clearTimeout(this._svgTimer)
+    this._svgImages = collectSvg()
+    const items = this._svgImages.map(({ src, xml }, index) => {
+      const name = xml || /^data:/i.test(src) ? `SVG ${index + 1}` : src
+      return `<li>
+        <img class="${c('svg-preview')}" loading="lazy" decoding="async" data-index="${index}" src="${escape(src)}" alt="${escape(name)}">
+        <button type="button" class="${c('svg-copy')}" data-index="${index}">${xml ? t('Copy SVG') : t('Copy URL')}</button>
+      </li>`
+    })
+    this._$svg.html(`<h2 class="${c('title')}">${t('SVG images')} · ${items.length}
+      <div class="${c('btn refresh-svg')}"><span class="${c('icon-refresh')}"></span></div>
+    </h2><ul class="${c('svg-list')}">${items.join('') || `<li>${t('Empty')}</li>`}</ul>`)
+    return this
+  }
   refreshImage() {
     let imageData = []
 
@@ -279,6 +297,7 @@ export default class Resources extends Tool {
       c(`<div class="section local-storage"></div>
       <div class="section session-storage"></div>
       <div class="section cookie"></div>
+      <div class="section svg"></div>
       <div class="section script"></div>
       <div class="section stylesheet"></div>
       <div class="section iframe"></div>
@@ -287,6 +306,7 @@ export default class Resources extends Tool {
     this._$localStorage = $el.find(c('.local-storage'))
     this._$sessionStorage = $el.find(c('.session-storage'))
     this._$cookie = $el.find(c('.cookie'))
+    this._$svg = $el.find(c('.svg'))
     this._$script = $el.find(c('.script'))
     this._$stylesheet = $el.find(c('.stylesheet'))
     this._$iframe = $el.find(c('.iframe'))
@@ -295,8 +315,18 @@ export default class Resources extends Tool {
   _bindEvent() {
     const $el = this._$el
     const container = this._container
+    const resources = this
 
     $el
+      .on('click', c('.refresh-svg'), () => this.refreshSvg())
+      .on('click', c('.svg-preview'), function () {
+        showSources('img', resources._svgImages[this.dataset.index].src)
+      })
+      .on('click', c('.svg-copy'), function () {
+        const { xml, src } = resources._svgImages[this.dataset.index]
+        copy(xml || src)
+        container.notify(t('Copied'), { icon: 'success' })
+      })
       .on('click', '.eruda-refresh-script', () => {
         container.notify(t('Refreshed'), { icon: 'success' })
         this.refreshScript()
@@ -322,11 +352,11 @@ export default class Resources extends Tool {
       .on('click', '.eruda-js-link', linkFactory('js'))
       .on('click', '.eruda-iframe-link', linkFactory('iframe'))
 
-    function showSources(type, data) {
+    function showSources(type, data, url) {
       const sources = container.get('sources')
       if (!sources) return
 
-      sources.set(type, data)
+      sources.set(type, data, url)
 
       container.showTool('sources')
 
@@ -346,7 +376,7 @@ export default class Resources extends Tool {
           ajax({
             url,
             success: (data) => {
-              showSources(type, data)
+              showSources(type, data, url)
             },
             dataType: 'raw',
           })
@@ -405,6 +435,16 @@ export default class Resources extends Tool {
 
     const checkEl = (el) => {
       const tagName = getLowerCaseTagName(el)
+      if (tagName && (
+        el.ownerSVGElement ||
+        /^(svg|img|object|embed|source|style|link|iframe)$/.test(tagName) ||
+        (mutation.type === 'childList' && el !== mutation.target &&
+          el.querySelector('svg,img,object,embed,source,style,link,iframe')) ||
+        (mutation.attributeName === 'style' && /svg/i.test(el.getAttribute('style')))
+      )) {
+        clearTimeout(this._svgTimer)
+        this._svgTimer = setTimeout(() => this.refreshSvg(), 180)
+      }
       switch (tagName) {
         case 'script':
           this.refreshScript()
@@ -438,6 +478,7 @@ export default class Resources extends Tool {
     })
   }
   _disableObserver() {
+    clearTimeout(this._svgTimer)
     this._observer.disconnect()
   }
 }

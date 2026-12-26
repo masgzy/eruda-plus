@@ -271,7 +271,8 @@ export default {
         require('luna-setting/luna-setting.css') +
         require('luna-box-model/luna-box-model.css') +
         require('./style/style.scss') +
-        require('./style/icon.css')
+        require('./style/icon.css') +
+        require('./style/rounded-icons.scss')
     )
   },
   _initEntryBtn() {
