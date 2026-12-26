@@ -103,11 +103,9 @@
     .operator {
       color: var(--operator-color);
     }
-    &[data-type='html'] {
-      .keyword {
-        color: var(--tag-name-color);
-      }
-    }
+    .attribute { color: var(--attribute-name-color); }
+    .property { color: var(--css-property); }
+    .call { color: var(--link-color); }
   }
   .image {
     font-size: $font-size-s;

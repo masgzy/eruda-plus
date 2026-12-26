@@ -3,12 +3,10 @@ import LunaObjectViewer from 'luna-object-viewer'
 import Settings from '../Settings/Settings'
 import ajax from 'licia/ajax'
 import copy from 'licia/copy'
-import each from 'licia/each'
 import isStr from 'licia/isStr'
 import escape from 'licia/escape'
 import truncate from 'licia/truncate'
-import replaceAll from 'licia/replaceAll'
-import highlight from 'licia/highlight'
+import highlight from './highlight'
 import LunaTextViewer from 'luna-text-viewer'
 import evalCss from '../lib/evalCss'
 import emitter from '../lib/emitter'
@@ -236,26 +234,8 @@ export default class Sources extends Tool {
         this._container.notify(t('copyFailed'))
       }
     }
-    let code = preview
-
-    // If source code too big, don't process it.
-    if (!raw && len < MAX_BEAUTIFY_LEN) {
-      code = highlight(code, data.type, {
-        comment: '',
-        string: '',
-        number: '',
-        keyword: '',
-        operator: '',
-      })
-      each(['comment', 'string', 'number', 'keyword', 'operator'], (type) => {
-        code = replaceAll(code, `class="${type}"`, `class="${c(type)}"`)
-      })
-    } else {
-      code = escape(code)
-    }
-
     this._viewer = new LunaTextViewer(viewport.firstElementChild, {
-      text: code,
+      text: raw ? escape(preview) : highlight(preview, data.type),
       escape: false,
       wrapLongLines: true,
       showLineNumbers: lines <= MAX_LINE_NUMS && this._showLineNum,
@@ -299,6 +279,5 @@ export default class Sources extends Tool {
   }
 }
 
-const MAX_BEAUTIFY_LEN = 30000
 const MAX_LINE_NUMS = 3000
 const MAX_RAW_LEN = 100000
