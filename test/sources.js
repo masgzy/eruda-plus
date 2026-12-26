@@ -34,6 +34,20 @@ describe('sources', function () {
     expect(find('.eruda-file-name').textContent).toBe('app.js')
   })
 
+  it('colors long HTML previews, embedded styles and scripts without decoding entities', function (done) {
+    afterRender(() => {
+      const token = find('.eruda-keyword')
+      expect(getComputedStyle(token).color).not.toBe(getComputedStyle(find('.eruda-code')).color)
+      expect(find('.eruda-attribute').textContent).toBe('id')
+      expect(find('.eruda-property').textContent).toBe('color')
+      expect(find('.eruda-number').textContent).toBe('42')
+      expect(find('.eruda-code').textContent).toContain('&lt;')
+      expect(find('.eruda-code script')).toBeNull()
+      done()
+    })
+    tool.set('html', '<div id="x">&lt;</div>\n<style>a{color:red}</style>\n<script>const x = 42</script>\n' + 'a'.repeat(31000))
+  })
+
   function checkWrap() {
     const line = find('.luna-text-viewer-table-row .luna-text-viewer-line-number')
     expect(line.textContent.trim()).toBe('1')
